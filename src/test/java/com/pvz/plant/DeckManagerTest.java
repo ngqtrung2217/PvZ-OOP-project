@@ -1,5 +1,6 @@
 package com.pvz.plant;
 
+import com.pvz.builder.CustomMapBuilder;
 import com.pvz.core.GameManager;
 import com.pvz.model.economy.CardSlot;
 import com.pvz.model.economy.DeckManager;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -19,7 +21,7 @@ class DeckManagerTest {
     @BeforeEach
     void setUp() {
         factory = new PlantFactory();
-        GameManager.getInstance().startNewGame(null);
+        GameManager.getInstance().startNewGame(new CustomMapBuilder(Set.of()).build());
     }
 
     @Test

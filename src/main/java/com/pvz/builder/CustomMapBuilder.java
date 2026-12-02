@@ -25,8 +25,8 @@ public class CustomMapBuilder implements MapBuilder {
     private Integer maxTurns = null;
 
     /**
-     * @param validPlantIds every plant ID the game knows.
-     *                      TODO(An Nguyen): switch to PlantType once model/plant exists.
+     * @param validPlantIds every plant ID the game knows; the game passes
+     *                      {@link PlantIds#all()}, tests may pass their own IDs
      */
     public CustomMapBuilder(Set<String> validPlantIds) {
         this.validPlantIds = Set.copyOf(validPlantIds);

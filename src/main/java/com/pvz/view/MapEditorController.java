@@ -14,6 +14,7 @@ import com.pvz.builder.LevelDirector;
 import com.pvz.builder.MapBuilder;
 import com.pvz.builder.MapIssue;
 import com.pvz.builder.MapValidator;
+import com.pvz.builder.PlantIds;
 import com.pvz.builder.ValidationResult;
 import com.pvz.core.GameManager;
 import com.pvz.io.LevelDataLoader;
@@ -23,6 +24,7 @@ import com.pvz.io.RecordRepository;
 import com.pvz.io.RunRecord;
 import com.pvz.io.UserDataPaths;
 import com.pvz.model.board.GameBoard;
+import com.pvz.model.plant.PlantFactory;
 import com.pvz.model.tile.TileType;
 import com.pvz.system.score.ScoreCalculator;
 
@@ -80,9 +82,8 @@ public final class MapEditorController {
 
     /** An editor for the real game, saving to ~/.pvz/maps. */
     public static MapEditorController createDefault() {
-        // TODO(An Nguyen): take plants and attackers from PlantFactory once it exists
-        List<String> plants = LevelDirector.PLANTS_USED;
-        return new MapEditorController(plants, Set.of("PEASHOOTER", "SNOW_PEA", "CHERRY_BOMB"),
+        List<String> plants = PlantIds.all();
+        return new MapEditorController(plants, PlantIds.attackers(new PlantFactory()),
                 new MapSerializer(Set.copyOf(plants)), UserDataPaths.inUserHome());
     }
 

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 
 import com.pvz.model.board.GameBoard;
+import com.pvz.model.plant.PlantType;
 import com.pvz.model.tile.TileType;
 
 /**
@@ -15,9 +16,8 @@ import com.pvz.model.tile.TileType;
  * are complete enough to play but may not be ready to save.
  */
 public final class MapValidator {
-    // TODO(An Nguyen): switch to PlantType constants once model/plant exists
-    static final String LILY_PAD = "LILY_PAD";
-    static final String SUNFLOWER = "SUNFLOWER";
+    static final String LILY_PAD = PlantType.LILY_PAD.name();
+    static final String SUNFLOWER = PlantType.SUNFLOWER.name();
 
     private final Set<String> attackPlantIds;
 
