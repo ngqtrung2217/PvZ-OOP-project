@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 import com.pvz.builder.GameMap;
-import com.pvz.builder.LevelDirector;
+import com.pvz.builder.PlantIds;
 
 /**
  * Lists the maps the level-select screen offers: the campaign levels shipped in the jar
@@ -37,8 +37,7 @@ public final class LevelDataLoader {
 
     /** A loader for the real game: every known plant and the player's ~/.pvz folder. */
     public static LevelDataLoader createDefault() {
-        // TODO(An Nguyen): take the plant IDs from PlantFactory once model/plant exists
-        MapSerializer serializer = new MapSerializer(Set.copyOf(LevelDirector.PLANTS_USED));
+        MapSerializer serializer = new MapSerializer(Set.copyOf(PlantIds.all()));
         return new LevelDataLoader(serializer, UserDataPaths.inUserHome());
     }
 

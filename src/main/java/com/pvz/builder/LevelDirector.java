@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.pvz.model.board.GameBoard;
+import com.pvz.model.plant.PlantType;
 import com.pvz.model.tile.TileType;
 
 /**
@@ -19,13 +20,12 @@ import com.pvz.model.tile.TileType;
  * Pass a fresh builder to each method, because a builder keeps everything set on it.
  */
 public final class LevelDirector {
-    // TODO(An Nguyen): switch to PlantType constants once model/plant exists
-    private static final String PEASHOOTER = "PEASHOOTER";
-    private static final String SNOW_PEA = "SNOW_PEA";
-    private static final String SUNFLOWER = "SUNFLOWER";
-    private static final String WALL_NUT = "WALL_NUT";
-    private static final String CHERRY_BOMB = "CHERRY_BOMB";
-    private static final String LILY_PAD = "LILY_PAD";
+    private static final String PEASHOOTER = PlantType.PEASHOOTER.name();
+    private static final String SNOW_PEA = PlantType.SNOW_PEA.name();
+    private static final String SUNFLOWER = PlantType.SUNFLOWER.name();
+    private static final String WALL_NUT = PlantType.WALL_NUT.name();
+    private static final String CHERRY_BOMB = PlantType.CHERRY_BOMB.name();
+    private static final String LILY_PAD = PlantType.LILY_PAD.name();
 
     /** Every plant ID the built-in levels use; the builder passed in must accept them. */
     public static final List<String> PLANTS_USED =
