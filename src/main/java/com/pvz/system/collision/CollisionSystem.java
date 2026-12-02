@@ -2,6 +2,7 @@ package com.pvz.system.collision;
 
 import com.pvz.model.base.Entity;
 import com.pvz.model.projectile.Projectile;
+import com.pvz.model.zombie.LayeredTarget;
 import com.pvz.model.zombie.Zombie;
 import com.pvz.model.zombie.state.SwimmingState;
 import com.pvz.model.zombie.state.WalkingState;
@@ -123,6 +124,47 @@ public class CollisionSystem {
                 }
             }
         }
+    }
+
+    /**
+     * Checks moving zombies against 2-layer plant cells in their lane. A zombie touching
+     * the cell's outer plant (top, else base) is handed the whole cell through
+     * {@link Zombie#onCollideWithCell}, so it eats the top plant before the LilyPad.
+     */
+    public void checkZombieCellCollisions(
+            List<Zombie> zombies,
+            Map<Integer, ? extends List<? extends LayeredTarget>> cellsByLane) {
+        if (zombies == null || zombies.isEmpty() || cellsByLane == null || cellsByLane.isEmpty()) {
+            return;
+        }
+        for (Zombie zombie : new ArrayList<>(zombies)) {
+            if (!isMovingZombie(zombie)) {
+                continue;
+            }
+            List<? extends LayeredTarget> laneCells = cellsByLane.get(zombie.getLane());
+            if (laneCells == null) {
+                continue;
+            }
+            for (LayeredTarget cell : laneCells) {
+                Entity outer = outerLivingPlant(cell);
+                if (outer != null && Hitbox.intersects(zombie, outer)) {
+                    zombie.onCollideWithCell(cell, false);
+                    break;
+                }
+            }
+        }
+    }
+
+    private static Entity outerLivingPlant(LayeredTarget cell) {
+        if (cell == null) {
+            return null;
+        }
+        Entity top = cell.getTopPlant();
+        if (top != null && top.isAlive()) {
+            return top;
+        }
+        Entity base = cell.getBasePlant();
+        return base != null && base.isAlive() ? base : null;
     }
 
     /**
