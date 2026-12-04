@@ -23,6 +23,7 @@ public class Sun extends GameObject {
     private final double lifetime;
 
     private double landedAge = 0.0;
+    private double animationTime = 0.0;
     private boolean collected = false;
     private boolean expired = false;
 
@@ -95,6 +96,7 @@ public class Sun extends GameObject {
         if (!isActive() || deltaTime <= 0) {
             return;
         }
+        animationTime += deltaTime;
         if (y < targetY) {
             y = Math.min(targetY, y + fallSpeed * deltaTime);
         } else {
@@ -110,9 +112,25 @@ public class Sun extends GameObject {
         if (!isActive()) {
             return;
         }
-        // Outer glow
+        // Outer glow, breathing slowly
+        double halo = 3.0 + 1.5 * Math.sin(animationTime * 4.0);
         gc.setFill(Color.web("#FFF59D", 0.55));
-        gc.fillOval(x - 4, y - 4, width + 8, height + 8);
+        gc.fillOval(x - halo, y - halo, width + halo * 2.0, height + halo * 2.0);
+
+        // Slowly turning rays
+        gc.save();
+        gc.translate(x + width / 2.0, y + height / 2.0);
+        gc.rotate(animationTime * 30.0);
+        gc.setStroke(Color.web("#FDD835", 0.85));
+        gc.setLineWidth(2.0);
+        for (int i = 0; i < 8; i++) {
+            double angle = Math.PI * 2.0 * i / 8.0;
+            double inner = width / 2.0 + 2.0;
+            double outer = width / 2.0 + 6.0;
+            gc.strokeLine(Math.cos(angle) * inner, Math.sin(angle) * inner,
+                    Math.cos(angle) * outer, Math.sin(angle) * outer);
+        }
+        gc.restore();
 
         // Core sun disk
         gc.setFill(Color.web("#FDD835"));

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
@@ -24,34 +25,47 @@ import com.pvz.system.defense.LawnMower;
  */
 class SpriteAssetsTest {
 
-    private static final List<String> SPRITES = List.of(
-            // Plants
-            "/assets/sprites/plants/sunflower.png",
-            "/assets/sprites/plants/peashooter.png",
-            "/assets/sprites/plants/snow_pea.png",
-            "/assets/sprites/plants/wall_nut.png",
-            "/assets/sprites/plants/wall_nut_cracked.png",
-            "/assets/sprites/plants/wall_nut_broken.png",
-            "/assets/sprites/plants/cherry_bomb.png",
-            "/assets/sprites/plants/lily_pad.png",
-            // Zombies, including the armour and pole variants
-            "/assets/sprites/zombies/normal.png",
-            "/assets/sprites/zombies/flag.png",
-            "/assets/sprites/zombies/conehead.png",
-            "/assets/sprites/zombies/conehead_broken.png",
-            "/assets/sprites/zombies/buckethead.png",
-            "/assets/sprites/zombies/buckethead_broken.png",
-            "/assets/sprites/zombies/pole_vaulting.png",
-            "/assets/sprites/zombies/pole_vaulting_spent.png",
-            "/assets/sprites/zombies/water.png",
-            // Projectiles, tiles and UI
-            PeaProjectile.SPRITE_PATH,
-            SnowPeaProjectile.SPRITE_PATH,
-            GrassTile.SPRITE_PATH,
-            WaterTile.SPRITE_PATH,
-            CraterTile.SPRITE_PATH,
-            LawnMower.SPRITE_PATH
+    /** Every zombie variant ships a fallback still plus two walking frames. */
+    private static final List<String> ZOMBIE_NAMES = List.of(
+            "normal",
+            "flag",
+            "conehead",
+            "conehead_broken",
+            "buckethead",
+            "buckethead_broken",
+            "pole_vaulting",
+            "pole_vaulting_spent",
+            "water"
     );
+
+    private static final List<String> SPRITES = buildSprites();
+
+    private static List<String> buildSprites() {
+        List<String> paths = new ArrayList<>(List.of(
+                // Plants
+                "/assets/sprites/plants/sunflower.png",
+                "/assets/sprites/plants/peashooter.png",
+                "/assets/sprites/plants/snow_pea.png",
+                "/assets/sprites/plants/wall_nut.png",
+                "/assets/sprites/plants/wall_nut_cracked.png",
+                "/assets/sprites/plants/wall_nut_broken.png",
+                "/assets/sprites/plants/cherry_bomb.png",
+                "/assets/sprites/plants/lily_pad.png"
+        ));
+        for (String name : ZOMBIE_NAMES) {
+            paths.add("/assets/sprites/zombies/" + name + ".png");
+            paths.add("/assets/sprites/zombies/" + name + "_0.png");
+            paths.add("/assets/sprites/zombies/" + name + "_1.png");
+        }
+        // Projectiles, tiles and UI
+        paths.add(PeaProjectile.SPRITE_PATH);
+        paths.add(SnowPeaProjectile.SPRITE_PATH);
+        paths.add(GrassTile.SPRITE_PATH);
+        paths.add(WaterTile.SPRITE_PATH);
+        paths.add(CraterTile.SPRITE_PATH);
+        paths.add(LawnMower.SPRITE_PATH);
+        return List.copyOf(paths);
+    }
 
     @Test
     @DisplayName("Every renderer sprite exists on the classpath as a valid PNG")
