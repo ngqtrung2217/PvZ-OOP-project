@@ -4,6 +4,7 @@ import com.pvz.core.GameEngine;
 import com.pvz.core.GameManager;
 import com.pvz.core.InputManager;
 import com.pvz.state.game.MenuState;
+import com.pvz.system.audio.SoundManager;
 import com.pvz.view.GameCanvas;
 import javafx.application.Application;
 import javafx.scene.Scene;
@@ -26,13 +27,16 @@ public class Main extends Application {
         InputManager inputManager = new InputManager();
         inputManager.registerInputHandlers(canvas, scene);
 
+        // Warm the audio cache so the first growl/shot does not hitch the game loop
+        SoundManager.getInstance().preloadDefaults();
+
         // Initialize starting game state
         GameManager.getInstance().changeState(new MenuState());
 
         // Start 60 FPS Game Loop
         engine.start();
 
-        primaryStage.setTitle("Plants vs. Zombies - Map Builder");
+        primaryStage.setTitle("Plants vs. Zombies — Christmas Edition");
         primaryStage.setScene(scene);
         primaryStage.setResizable(false);
         primaryStage.setOnCloseRequest(e -> engine.stop());
