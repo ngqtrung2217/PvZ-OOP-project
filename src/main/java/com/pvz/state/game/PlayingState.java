@@ -28,6 +28,7 @@ import com.pvz.model.wave.ScriptedSpawnPolicy;
 import com.pvz.model.wave.SpawnPolicy;
 import com.pvz.model.wave.WaveManager;
 import com.pvz.model.zombie.Zombie;
+import com.pvz.system.audio.MusicPlayer;
 import com.pvz.system.audio.SoundManager;
 import com.pvz.system.collision.CollisionSystem;
 import com.pvz.system.defense.LawnMower;
@@ -154,6 +155,7 @@ public class PlayingState implements GameState {
         // PauseState resumes by re-entering this same instance, so resetting here
         // would silently wipe the player's sun on every pause/resume cycle.
         // Subscribing again on resume is harmless: the bus ignores duplicates.
+        MusicPlayer.getInstance().playIfNotCurrent(MusicPlayer.BGM_DAY_THEME);
         CombatEventBus bus = CombatEventBus.getInstance();
         scoreTracker.attach(bus);
         effects.registerListeners(bus);
@@ -278,13 +280,19 @@ public class PlayingState implements GameState {
     private void connect(Plant plant) {
         if (plant instanceof Peashooter shooter) {
             shooter.setZombieInLaneSupplier(() -> zombieAhead(shooter));
-            shooter.setOnShoot(p -> projectiles.add(new PeaProjectile(p.getProjectileSpawnX(),
-                    p.getProjectileSpawnY(), p.getRow(), PeaProjectile.DEFAULT_SPEED, p.getDamage())));
+            shooter.setOnShoot(p -> {
+                SoundManager.getInstance().playShoot();
+                projectiles.add(new PeaProjectile(p.getProjectileSpawnX(),
+                        p.getProjectileSpawnY(), p.getRow(), PeaProjectile.DEFAULT_SPEED, p.getDamage()));
+            });
         } else if (plant instanceof SnowPea shooter) {
             shooter.setZombieInLaneSupplier(() -> zombieAhead(shooter));
-            shooter.setOnShoot(p -> projectiles.add(new SnowPeaProjectile(p.getProjectileSpawnX(),
-                    p.getProjectileSpawnY(), p.getRow(), SnowPeaProjectile.DEFAULT_SPEED,
-                    p.getDamage(), p.getSlowFactor(), SnowPeaProjectile.DEFAULT_SLOW_DURATION)));
+            shooter.setOnShoot(p -> {
+                SoundManager.getInstance().playShoot();
+                projectiles.add(new SnowPeaProjectile(p.getProjectileSpawnX(),
+                        p.getProjectileSpawnY(), p.getRow(), SnowPeaProjectile.DEFAULT_SPEED,
+                        p.getDamage(), p.getSlowFactor(), SnowPeaProjectile.DEFAULT_SLOW_DURATION));
+            });
         } else if (plant instanceof Sunflower sunflower) {
             sunflower.setRandom(random);
             sunflower.setOnSunProduced(suns::add);

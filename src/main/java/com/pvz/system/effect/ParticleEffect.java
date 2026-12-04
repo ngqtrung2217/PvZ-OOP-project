@@ -13,7 +13,8 @@ public class ParticleEffect {
         EXPLOSION,
         PEA_SPLAT,
         ICE_SLOW,
-        ZOMBIE_DEATH
+        ZOMBIE_DEATH,
+        WATER_SPLASH
     }
 
     private final double x;
@@ -79,6 +80,13 @@ public class ParticleEffect {
             case ZOMBIE_DEATH -> {
                 gc.setFill(Color.SLATEGRAY);
                 gc.fillOval(x - currentRadius, y - currentRadius, currentRadius * 2.0, currentRadius * 2.0);
+            }
+            case WATER_SPLASH -> {
+                gc.setStroke(Color.web("#4FC3F7"));
+                gc.setLineWidth(3.0);
+                gc.strokeOval(x - currentRadius, y - currentRadius, currentRadius * 2.0, currentRadius * 2.0);
+                gc.setFill(Color.web("#B3E5FC"));
+                drawBurstDots(gc, currentRadius * 0.9, 7, 3.0);
             }
         }
 

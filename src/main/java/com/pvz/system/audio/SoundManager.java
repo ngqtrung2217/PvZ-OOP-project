@@ -6,6 +6,7 @@ import com.pvz.system.event.CombatEventBus;
 import com.pvz.system.event.CombatListener;
 import com.pvz.system.event.PlantEatenEvent;
 import com.pvz.system.event.SunCollectedEvent;
+import com.pvz.system.event.ZombieDeathEvent;
 import com.pvz.system.resource.ResourceManager;
 import javafx.scene.media.AudioClip;
 
@@ -20,6 +21,7 @@ public final class SoundManager {
     public static final String SFX_CHOMP = "/assets/audio/sfx/chomp.wav";
     public static final String SFX_BOOM = "/assets/audio/sfx/boom.wav";
     public static final String SFX_SUN = "/assets/audio/sfx/sun.wav";
+    public static final String SFX_SPLASH = "/assets/audio/sfx/splash.wav";
 
     private static final SoundManager INSTANCE = new SoundManager();
 
@@ -30,6 +32,11 @@ public final class SoundManager {
     private final CombatListener<BombExplosionEvent> bombExplosionListener = event -> playBoom();
     private final CombatListener<PlantEatenEvent> plantEatenListener = event -> playChomp();
     private final CombatListener<SunCollectedEvent> sunCollectedListener = event -> playSunCollected();
+    private final CombatListener<ZombieDeathEvent> zombieDeathListener = event -> {
+        if (event.getCause() == ZombieDeathEvent.DeathCause.DROWNED) {
+            playSplash();
+        }
+    };
 
     private SoundManager() {
     }
@@ -47,7 +54,8 @@ public final class SoundManager {
                 SFX_SPLAT,
                 SFX_CHOMP,
                 SFX_BOOM,
-                SFX_SUN
+                SFX_SUN,
+                SFX_SPLASH
         );
     }
 
@@ -90,6 +98,11 @@ public final class SoundManager {
         playSfx(SFX_SUN);
     }
 
+    /** "Bloop" played when a non-swimming zombie drowns (README 3.3). */
+    public void playSplash() {
+        playSfx(SFX_SPLASH);
+    }
+
     public void setMuted(boolean muted) {
         this.muted = muted;
     }
@@ -120,6 +133,7 @@ public final class SoundManager {
         bus.subscribe(BombExplosionEvent.class, bombExplosionListener);
         bus.subscribe(PlantEatenEvent.class, plantEatenListener);
         bus.subscribe(SunCollectedEvent.class, sunCollectedListener);
+        bus.subscribe(ZombieDeathEvent.class, zombieDeathListener);
     }
 
     /**
@@ -133,5 +147,6 @@ public final class SoundManager {
         bus.unsubscribe(BombExplosionEvent.class, bombExplosionListener);
         bus.unsubscribe(PlantEatenEvent.class, plantEatenListener);
         bus.unsubscribe(SunCollectedEvent.class, sunCollectedListener);
+        bus.unsubscribe(ZombieDeathEvent.class, zombieDeathListener);
     }
 }

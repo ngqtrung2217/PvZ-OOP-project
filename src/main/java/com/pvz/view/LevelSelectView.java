@@ -10,6 +10,7 @@ import com.pvz.core.GameManager;
 import com.pvz.io.LevelDataLoader;
 import com.pvz.state.game.GameState;
 import com.pvz.state.game.MenuState;
+import com.pvz.system.audio.MusicPlayer;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -50,6 +51,7 @@ public final class LevelSelectView implements GameState {
 
     @Override
     public void enter() {
+        MusicPlayer.getInstance().playIfNotCurrent(MusicPlayer.BGM_MENU);
         entries.clear();
         notice = null;
         selected = 0;

@@ -1,6 +1,7 @@
 package com.pvz.state.game;
 
 import com.pvz.core.GameManager;
+import com.pvz.system.audio.MusicPlayer;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -21,7 +22,9 @@ public class PauseState implements GameState {
     }
 
     @Override
-    public void enter() {}
+    public void enter() {
+        MusicPlayer.getInstance().pause();
+    }
 
     @Override
     public void update(double deltaTime) {

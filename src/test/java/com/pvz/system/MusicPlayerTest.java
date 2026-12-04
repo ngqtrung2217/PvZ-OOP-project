@@ -65,6 +65,8 @@ class MusicPlayerTest {
         assertNull(musicPlayer.getCurrentTrack());
 
         assertDoesNotThrow(() -> musicPlayer.play(MusicPlayer.BGM_MENU));
+        assertDoesNotThrow(() -> musicPlayer.playIfNotCurrent(MusicPlayer.BGM_MENU));
+        assertDoesNotThrow(() -> musicPlayer.playIfNotCurrent(MusicPlayer.BGM_DAY_THEME));
         assertDoesNotThrow(() -> musicPlayer.pause());
         assertDoesNotThrow(() -> musicPlayer.resume());
         assertDoesNotThrow(() -> musicPlayer.stop());

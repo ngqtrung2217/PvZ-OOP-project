@@ -2,6 +2,7 @@ package com.pvz.state.game;
 
 import com.pvz.core.GameManager;
 import com.pvz.io.LevelDataLoader;
+import com.pvz.system.audio.MusicPlayer;
 import com.pvz.view.GameCanvas;
 import com.pvz.view.LevelSelectView;
 import com.pvz.view.MapEditorController;
@@ -32,7 +33,7 @@ public class MenuState implements GameState {
 
     @Override
     public void enter() {
-        // Prepare menu background music or assets
+        MusicPlayer.getInstance().playIfNotCurrent(MusicPlayer.BGM_MENU);
     }
 
     @Override
