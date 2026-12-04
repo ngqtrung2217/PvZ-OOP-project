@@ -43,6 +43,7 @@ import com.pvz.system.score.RunStats;
 import com.pvz.system.score.ScoreCalculator;
 import com.pvz.system.score.ScoreTracker;
 import com.pvz.view.HUDView;
+import com.pvz.view.Snowfall;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -91,6 +92,8 @@ public class PlayingState implements GameState {
     private final EffectManager effects = new EffectManager();
     private final HUDView hud = new HUDView();
     private boolean finished;
+    /** Seconds until the next ambient zombie growl. */
+    private double groanTimer = 4.0 + random.nextDouble() * 4.0;
 
     /**
      * Use {@link GameManager#startNewGame(GameMap)} rather than creating this directly, so
@@ -149,6 +152,7 @@ public class PlayingState implements GameState {
         // would silently wipe the player's sun on every pause/resume cycle.
         // Subscribing again on resume is harmless: the bus ignores duplicates.
         MusicPlayer.getInstance().playIfNotCurrent(MusicPlayer.BGM_DAY_THEME);
+        SoundManager.getInstance().startWind();
         CombatEventBus bus = CombatEventBus.getInstance();
         scoreTracker.attach(bus);
         effects.registerListeners(bus);
@@ -168,6 +172,7 @@ public class PlayingState implements GameState {
 
         waveManager.update(deltaTime);
         List<Zombie> zombies = waveManager.getActiveZombies();
+        updateZombieGroans(deltaTime, zombies);
 
         // Plants act (shoot, make sun, explode) and the dead ones leave the board
         for (Plant gone : plants.update(deltaTime)) {
@@ -179,7 +184,18 @@ public class PlayingState implements GameState {
 
         updateProjectiles(deltaTime, zombies);
         collisions.checkZombieCellCollisions(zombies, plants.getOccupiedCellsByLane());
+        List<Boolean> mowerReady = new ArrayList<>(mowers.size());
+        for (LawnMower mower : mowers) {
+            mowerReady.add(mower.isReady());
+        }
         collisions.checkLawnMowerZombieCollisions(mowers, zombies);
+        for (int i = 0; i < mowers.size(); i++) {
+            LawnMower mower = mowers.get(i);
+            if (mowerReady.get(i) && !mower.isReady()) {
+                SoundManager.getInstance().playMower();
+                break;
+            }
+        }
         for (LawnMower mower : mowers) {
             mower.update(deltaTime);
         }
@@ -199,6 +215,18 @@ public class PlayingState implements GameState {
         }
         collisions.checkProjectileZombieCollisions(projectiles, zombies);
         projectiles.removeIf(Projectile::isReadyToRemove);
+    }
+
+    /** A growl every few seconds while at least one zombie is alive, never in a pause. */
+    private void updateZombieGroans(double deltaTime, List<Zombie> zombies) {
+        if (zombies.isEmpty()) {
+            return;
+        }
+        groanTimer -= deltaTime;
+        if (groanTimer <= 0.0) {
+            SoundManager.getInstance().playZombieGroan();
+            groanTimer = 5.0 + random.nextDouble() * 6.0;
+        }
     }
 
     private void updateSuns(double deltaTime) {
@@ -352,7 +380,7 @@ public class PlayingState implements GameState {
         // Snowy night behind the lawn
         gc.setFill(Color.web("#0A1828"));
         gc.fillRect(0, 0, width, height);
-        renderSnow(gc, width, height);
+        Snowfall.render(gc, width, height, stats.getSurvivalSeconds());
 
         // Back to front: tiles, plants, mowers, zombies, projectiles, effects, sun, HUD
         gameBoard.render(gc);
@@ -369,22 +397,6 @@ public class PlayingState implements GameState {
             sun.render(gc);
         }
         hud.render(gc, this);
-    }
-
-    /** Deterministic snowfall; the clock freezes on pause because it comes from the run stats. */
-    private void renderSnow(GraphicsContext gc, double width, double height) {
-        double time = stats.getSurvivalSeconds();
-        gc.setFill(Color.web("#E6F0FA", 0.55));
-        for (int i = 0; i < 70; i++) {
-            double speed = 12.0 + (i % 7) * 5.0;
-            double x = (i * 137.0 + Math.sin(time * 0.6 + i) * 18.0) % width;
-            double y = (i * 89.0 + time * speed) % height;
-            if (x < 0) {
-                x += width;
-            }
-            double radius = 1.0 + (i % 3);
-            gc.fillOval(x, y, radius, radius);
-        }
     }
 
     /** "Wave n/N" for a campaign, "Turn n/N" or endless for a custom map. */
@@ -455,6 +467,8 @@ public class PlayingState implements GameState {
             GameManager.getInstance().changeState(isPractice() ? practiceReturn : new MenuState());
         } else if (code == KeyCode.S) {
             toggleShovel();
+        } else if (code == KeyCode.M) {
+            SoundManager.getInstance().toggleMuted();
         } else if (code.compareTo(KeyCode.DIGIT1) >= 0 && code.compareTo(KeyCode.DIGIT9) <= 0) {
             selectCard(code.ordinal() - KeyCode.DIGIT1.ordinal());
         } else if (code.compareTo(KeyCode.NUMPAD1) >= 0 && code.compareTo(KeyCode.NUMPAD9) <= 0) {
@@ -487,6 +501,7 @@ public class PlayingState implements GameState {
         scoreTracker.detach(bus);
         effects.unregisterListeners(bus);
         SoundManager.getInstance().unregisterListeners(bus);
+        SoundManager.getInstance().stopWind();
     }
 
     // ---- Queries ----

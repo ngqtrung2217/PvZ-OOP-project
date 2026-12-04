@@ -16,6 +16,7 @@ import com.pvz.system.resource.ResourceManager;
 import com.pvz.state.game.MenuState;
 import com.pvz.state.game.PlayingState;
 import com.pvz.system.audio.MusicPlayer;
+import com.pvz.system.audio.SoundManager;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
@@ -194,6 +195,7 @@ public final class MapEditorView implements GameState {
         }
         for (Button button : buttons) {
             if (button.contains(x, y)) {
+                SoundManager.getInstance().playClick();
                 button.action().run();
                 return;
             }
@@ -275,6 +277,7 @@ public final class MapEditorView implements GameState {
             case DIGIT1 -> controller.setBrush(TileType.GRASS);
             case DIGIT2 -> controller.setBrush(TileType.WATER);
             case DIGIT3 -> controller.setBrush(TileType.CRATER);
+            case M -> SoundManager.getInstance().toggleMuted();
             case ESCAPE -> GameManager.getInstance().changeState(new MenuState());
             default -> {
                 // Other keys do nothing here
@@ -304,8 +307,9 @@ public final class MapEditorView implements GameState {
         double width = gc.getCanvas().getWidth();
         double height = gc.getCanvas().getHeight();
 
-        gc.setFill(Color.web("#1E293B"));
+        gc.setFill(Color.web("#0A1828"));
         gc.fillRect(0, 0, width, height);
+        Snowfall.render(gc, width, height, caretTime * 0.8);
 
         renderHeader(gc, width);
         renderPanelLabels(gc);
@@ -323,8 +327,10 @@ public final class MapEditorView implements GameState {
 
     private void renderHeader(GraphicsContext gc, double width) {
         gc.setTextAlign(TextAlignment.LEFT);
-        gc.setFill(Color.web("#4ADE80"));
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 24));
+        gc.setFill(Color.web("#7F1D1D"));
+        gc.fillText("MAP EDITOR", PANEL_X + 2, 60);
+        gc.setFill(Color.web("#FDE68A"));
         gc.fillText("MAP EDITOR", PANEL_X, 58);
 
         gc.setFill(nameFocused ? Color.web("#F8FAFC") : Color.web("#CBD5E1"));

@@ -3,10 +3,12 @@ package com.pvz.state.game;
 import com.pvz.core.GameManager;
 import com.pvz.io.LevelDataLoader;
 import com.pvz.system.audio.MusicPlayer;
+import com.pvz.system.audio.SoundManager;
 import com.pvz.view.GameCanvas;
 import com.pvz.view.LevelSelectView;
 import com.pvz.view.MapEditorController;
 import com.pvz.view.MapEditorView;
+import com.pvz.view.Snowfall;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -26,6 +28,9 @@ public class MenuState implements GameState {
     /** Distance from the top of START to the top of MAP EDITOR. */
     private static final double EDITOR_BUTTON_GAP = 75.0;
 
+    /** Drives the snowfall behind the menu. */
+    private double snowTime;
+
     /** Screen Y of the button's top edge; both render and hit-testing share it. */
     private static double buttonY(double canvasHeight) {
         return canvasHeight / 2.0 + BUTTON_TOP_OFFSET;
@@ -38,7 +43,7 @@ public class MenuState implements GameState {
 
     @Override
     public void update(double deltaTime) {
-        // Any menu particle / background animation
+        snowTime += Math.max(0.0, deltaTime);
     }
 
     @Override
@@ -46,25 +51,31 @@ public class MenuState implements GameState {
         double width = gc.getCanvas().getWidth();
         double height = gc.getCanvas().getHeight();
 
-        // Dark slate background
-        gc.setFill(Color.web("#1E293B"));
+        // Snowy Christmas night
+        gc.setFill(Color.web("#0A1828"));
         gc.fillRect(0, 0, width, height);
+        Snowfall.render(gc, width, height, snowTime);
 
-        // Title
+        // Title with a warm shadow, then a gold face
         gc.setTextAlign(TextAlignment.CENTER);
-        gc.setFill(Color.web("#4ADE80"));
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 46));
+        gc.setFill(Color.web("#7F1D1D"));
+        gc.fillText("PLANTS VS. ZOMBIES", width / 2.0 + 3, height / 3.0 + 3);
+        gc.setFill(Color.web("#FDE68A"));
         gc.fillText("PLANTS VS. ZOMBIES", width / 2.0, height / 3.0);
 
-        gc.setFont(Font.font("Arial", FontWeight.NORMAL, 22));
-        gc.setFill(Color.web("#F8FAFC"));
-        gc.fillText("MAP BUILDER EDITION", width / 2.0, height / 3.0 + 40);
+        gc.setFont(Font.font("Arial", FontWeight.BOLD, 20));
+        gc.setFill(Color.web("#FCA5A5"));
+        gc.fillText("CHRISTMAS EDITION · MAP BUILDER", width / 2.0, height / 3.0 + 38);
 
         // Start prompt button area
         double btnX = (width - BUTTON_WIDTH) / 2.0;
         double btnY = buttonY(height);
-        gc.setFill(Color.web("#10B981"));
+        gc.setFill(Color.web("#B91C1C"));
         gc.fillRoundRect(btnX, btnY, BUTTON_WIDTH, BUTTON_HEIGHT, 12, 12);
+        gc.setStroke(Color.web("#FDE68A"));
+        gc.setLineWidth(2.0);
+        gc.strokeRoundRect(btnX, btnY, BUTTON_WIDTH, BUTTON_HEIGHT, 12, 12);
 
         gc.setFill(Color.WHITE);
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 20));
@@ -72,15 +83,17 @@ public class MenuState implements GameState {
 
         // Map editor button, below START
         double editorY = btnY + EDITOR_BUTTON_GAP;
-        gc.setFill(Color.web("#3B82F6"));
+        gc.setFill(Color.web("#14532D"));
         gc.fillRoundRect(btnX, editorY, BUTTON_WIDTH, BUTTON_HEIGHT, 12, 12);
+        gc.setStroke(Color.web("#86EFAC"));
+        gc.strokeRoundRect(btnX, editorY, BUTTON_WIDTH, BUTTON_HEIGHT, 12, 12);
         gc.setFill(Color.WHITE);
         gc.fillText("MAP EDITOR", width / 2.0, editorY + 35);
 
         // Hint text
         gc.setFont(Font.font("Arial", FontWeight.NORMAL, 14));
-        gc.setFill(Color.web("#94A3B8"));
-        gc.fillText("[ENTER] Play   ·   [E] Map Editor", width / 2.0, height - 60);
+        gc.setFill(Color.web("#CBD5E1"));
+        gc.fillText("[ENTER] Play   ·   [E] Map Editor   ·   [M] Mute", width / 2.0, height - 60);
     }
 
     @Override
@@ -95,9 +108,11 @@ public class MenuState implements GameState {
         boolean insideX = mx >= btnX && mx <= btnX + BUTTON_WIDTH;
 
         if (insideX && my >= btnY && my <= btnY + BUTTON_HEIGHT) {
+            SoundManager.getInstance().playClick();
             openLevelSelect();
         } else if (insideX && my >= btnY + EDITOR_BUTTON_GAP
                 && my <= btnY + EDITOR_BUTTON_GAP + BUTTON_HEIGHT) {
+            SoundManager.getInstance().playClick();
             openMapEditor();
         }
     }
@@ -105,9 +120,13 @@ public class MenuState implements GameState {
     @Override
     public void handleKeyPressed(KeyEvent event) {
         if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE) {
+            SoundManager.getInstance().playClick();
             openLevelSelect();
         } else if (event.getCode() == KeyCode.E) {
+            SoundManager.getInstance().playClick();
             openMapEditor();
+        } else if (event.getCode() == KeyCode.M) {
+            SoundManager.getInstance().toggleMuted();
         }
     }
 

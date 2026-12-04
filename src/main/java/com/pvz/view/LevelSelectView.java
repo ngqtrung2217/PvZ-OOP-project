@@ -11,6 +11,7 @@ import com.pvz.io.LevelDataLoader;
 import com.pvz.state.game.GameState;
 import com.pvz.state.game.MenuState;
 import com.pvz.system.audio.MusicPlayer;
+import com.pvz.system.audio.SoundManager;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -33,6 +34,8 @@ public final class LevelSelectView implements GameState {
     static final int VISIBLE_ROWS = 10;
 
     private final LevelDataLoader loader;
+    /** Drives the snowfall behind the list. */
+    private double snowTime;
     private final List<Entry> entries = new ArrayList<>();
     private int selected;
     private int firstVisible;
@@ -93,6 +96,7 @@ public final class LevelSelectView implements GameState {
 
     @Override
     public void update(double deltaTime) {
+        snowTime += Math.max(0.0, deltaTime);
     }
 
     @Override
@@ -101,12 +105,15 @@ public final class LevelSelectView implements GameState {
         double height = gc.getCanvas().getHeight();
         double listX = (width - ROW_WIDTH) / 2.0;
 
-        gc.setFill(Color.web("#1E293B"));
+        gc.setFill(Color.web("#0A1828"));
         gc.fillRect(0, 0, width, height);
+        Snowfall.render(gc, width, height, snowTime);
 
         gc.setTextAlign(TextAlignment.CENTER);
-        gc.setFill(Color.web("#4ADE80"));
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 40));
+        gc.setFill(Color.web("#7F1D1D"));
+        gc.fillText("CHỌN MÀN", width / 2.0 + 2, 102);
+        gc.setFill(Color.web("#FDE68A"));
         gc.fillText("CHỌN MÀN", width / 2.0, 100);
 
         int last = Math.min(entries.size(), firstVisible + VISIBLE_ROWS);
@@ -124,8 +131,9 @@ public final class LevelSelectView implements GameState {
             gc.setFill(Color.web("#FBBF24"));
             gc.fillText(notice, width / 2.0, height - 90);
         }
-        gc.setFill(Color.web("#94A3B8"));
-        gc.fillText("[↑][↓] Chọn   [ENTER] Chơi   [ESC] Về menu", width / 2.0, height - 50);
+        gc.setFill(Color.web("#CBD5E1"));
+        gc.fillText("[↑][↓] Chọn   [ENTER] Chơi   [ESC] Về menu   [M] Tắt tiếng",
+                width / 2.0, height - 50);
     }
 
     private static void renderRow(GraphicsContext gc, Entry entry, boolean isSelected,
@@ -186,6 +194,8 @@ public final class LevelSelectView implements GameState {
             select(selected + 1);
         } else if (code == KeyCode.ENTER || code == KeyCode.SPACE) {
             playSelected();
+        } else if (code == KeyCode.M) {
+            SoundManager.getInstance().toggleMuted();
         } else if (code == KeyCode.ESCAPE) {
             GameManager.getInstance().changeState(new MenuState());
         }
@@ -206,6 +216,7 @@ public final class LevelSelectView implements GameState {
 
     private void playSelected() {
         if (!entries.isEmpty()) {
+            SoundManager.getInstance().playClick();
             GameManager.getInstance().startNewGame(entries.get(selected).map());
         }
     }

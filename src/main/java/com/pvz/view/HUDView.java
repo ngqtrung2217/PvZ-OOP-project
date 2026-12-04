@@ -96,7 +96,7 @@ public final class HUDView {
         gc.setFont(Font.font("Arial", FontWeight.NORMAL, 14));
         gc.setFill(Color.web("#D1D5DB"));
         gc.fillText(practice ? "[P] Tạm dừng | [ESC] Về editor" : "[P] Tạm dừng | [ESC] Menu", right, 40);
-        gc.fillText("[1-9] Chọn cây | [S] Xẻng | Chuột phải: bỏ chọn", right, 62);
+        gc.fillText("[1-9] Chọn cây | [S] Xẻng | [M] Tắt tiếng | Chuột phải: bỏ chọn", right, 62);
         if (practice) {
             gc.setFill(Color.web("#FBBF24"));
             gc.fillText("Chơi thử – không lưu kỷ lục", right, 84);
