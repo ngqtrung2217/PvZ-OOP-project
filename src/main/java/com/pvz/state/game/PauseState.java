@@ -2,6 +2,7 @@ package com.pvz.state.game;
 
 import com.pvz.core.GameManager;
 import com.pvz.system.audio.MusicPlayer;
+import com.pvz.system.audio.SoundManager;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -56,6 +57,9 @@ public class PauseState implements GameState {
         gc.fillText("Press [P] to Resume", width / 2.0, height / 2.0 + 20);
         gc.fillText(isPractice() ? "Press [ESC] to Return to Editor"
                 : "Press [ESC] to Return to Menu", width / 2.0, height / 2.0 + 60);
+        gc.setFont(Font.font("Arial", FontWeight.NORMAL, 16));
+        gc.setFill(Color.web("#CBD5E1"));
+        gc.fillText("[M] Mute / Unmute", width / 2.0, height / 2.0 + 95);
     }
 
     private boolean isPractice() {
@@ -69,6 +73,8 @@ public class PauseState implements GameState {
     public void handleKeyPressed(KeyEvent event) {
         if (event.getCode() == KeyCode.P) {
             GameManager.getInstance().changeState(previousPlayingState);
+        } else if (event.getCode() == KeyCode.M) {
+            SoundManager.getInstance().toggleMuted();
         } else if (event.getCode() == KeyCode.ESCAPE) {
             GameManager.getInstance().changeState(isPractice()
                     ? previousPlayingState.getPracticeReturn()

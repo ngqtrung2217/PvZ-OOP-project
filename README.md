@@ -211,9 +211,9 @@ Mọi hệ số nằm trong `resources/data/score_spec.json` để nhóm cân b�
   - `ShovelTool`: xẻng nhổ cây. Ô nước nhổ `topPlant` trước, sau đó mới nhổ LilyPad.
   - `CombatEventBus` (**Observer Pattern**) với các sự kiện:
     - `BulletHitEvent`, `BombExplosionEvent`, `SunCollectedEvent`.
-    - `ZombieDeathEvent(zombieType, cause)`, trong đó `cause` là `KILLED` hoặc `DROWNED`.
+    - `ZombieDeathEvent(zombieType, cause)`, trong đó `cause` là `KILLED`, `DROWNED` hoặc `MOWED`.
     - `PlantEatenEvent(plantType, layer)`, trong đó `layer` là `TOP` hoặc `BASE`.
-  - `SoundManager`: nạp trước và phát hiệu ứng `.wav` (bắn, cắn, nổ, tiếng "bõm" khi chết đuối) bằng `AudioClip`.
+  - `SoundManager`: nạp trước và phát hiệu ứng `.wav` bằng `AudioClip` (bắn, cắn, nổ, nhặt sun, chết đuối, zombie gầm, zombie chết, xe cắt cỏ, thắng/thua, click UI) và một lớp gió nền lặp; phím **M** tắt/bật toàn bộ âm thanh.
   - **Hệ thống điểm:**
     - `RunStats`: số zombie bị giết, số zombie chết đuối, thời gian sinh tồn, số turn đạt được, số xe cắt cỏ còn lại.
     - `ScoreTracker` (hiện thực `CombatListener`): lắng nghe sự kiện và cập nhật `RunStats`.
@@ -586,7 +586,7 @@ src/
 └── records.json     # Kỷ lục theo mã bố cục
 ```
 
-> **Trạng thái hiện tại:** toàn bộ package đã có code và test trên `main`; `mvn test` chạy 242 bài kiểm thử. Game có đủ Campaign + Custom, Map Editor, kỷ lục, tính điểm, âm thanh (BGM/SFX), bộ sprite **Christmas pixel-art** (fallback hình khối nếu thiếu ảnh), animation walk cycle 2 frame và tuyết rơi trong màn chơi.
+> **Trạng thái hiện tại:** toàn bộ package đã có code và test trên `main`; `mvn test` chạy 243 bài kiểm thử, CI chạy tự động trên GitHub Actions. Game có đủ Campaign + Custom, Map Editor, kỷ lục, tính điểm, âm thanh (BGM/SFX/gió nền, phím **M** tắt tiếng), bộ sprite **Christmas pixel-art** (fallback hình khối nếu thiếu ảnh), animation walk cycle 2 frame và tuyết rơi trên menu lẫn màn chơi.
 
 ---
 
@@ -626,6 +626,7 @@ Bộ sprite hiện tại là **Christmas pixel-art reskin** làm từ asset có 
 - **Holiday Expansion Set** — ZomBCool & jhanson9012, CC0 (OpenGameArt).
 - **Gingerbread Man** — AntumDeluge, CC-BY 3.0/4.0 (OpenGameArt).
 - Các sprite còn lại (tile tuyết/băng/hố, hiệu ứng) được dựng lại từ palette của các pack trên.
+- Toàn bộ file `.wav` (nhạc nền và hiệu ứng) được tổng hợp trong dự án, không lấy từ bên ngoài.
 
 Nếu triển khai ngoài phạm vi đồ án, giữ nguyên phần credit này và kiểm tra lại điều khoản của từng pack.
 

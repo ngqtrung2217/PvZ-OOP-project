@@ -22,19 +22,35 @@ public final class SoundManager {
     public static final String SFX_BOOM = "/assets/audio/sfx/boom.wav";
     public static final String SFX_SUN = "/assets/audio/sfx/sun.wav";
     public static final String SFX_SPLASH = "/assets/audio/sfx/splash.wav";
+    public static final String SFX_ZOMBIE_GROAN = "/assets/audio/sfx/zombie_groan.wav";
+    public static final String SFX_ZOMBIE_DEATH = "/assets/audio/sfx/zombie_death.wav";
+    public static final String SFX_MOWER = "/assets/audio/sfx/mower.wav";
+    public static final String SFX_VICTORY = "/assets/audio/sfx/victory.wav";
+    public static final String SFX_DEFEAT = "/assets/audio/sfx/defeat.wav";
+    public static final String SFX_CLICK = "/assets/audio/sfx/click.wav";
+    public static final String SFX_WIND = "/assets/audio/sfx/wind.wav";
 
     private static final SoundManager INSTANCE = new SoundManager();
+    /** Wind sits under the music, so it is mixed much lower than one-shot SFX. */
+    private static final double WIND_GAIN = 0.35;
 
     private boolean muted = false;
     private double volume = 0.7;
+    private AudioClip ambientWind;
+    /** True while gameplay wants wind, even if muted or between pause cycles. */
+    private boolean windRequested;
 
     private final CombatListener<BulletHitEvent> bulletHitListener = event -> playSplat();
     private final CombatListener<BombExplosionEvent> bombExplosionListener = event -> playBoom();
     private final CombatListener<PlantEatenEvent> plantEatenListener = event -> playChomp();
     private final CombatListener<SunCollectedEvent> sunCollectedListener = event -> playSunCollected();
     private final CombatListener<ZombieDeathEvent> zombieDeathListener = event -> {
-        if (event.getCause() == ZombieDeathEvent.DeathCause.DROWNED) {
-            playSplash();
+        switch (event.getCause()) {
+            case DROWNED -> playSplash();
+            case KILLED -> playZombieDeath();
+            case MOWED -> {
+                // The mower engine already covers it; a second thud would be noise.
+            }
         }
     };
 
@@ -55,7 +71,14 @@ public final class SoundManager {
                 SFX_CHOMP,
                 SFX_BOOM,
                 SFX_SUN,
-                SFX_SPLASH
+                SFX_SPLASH,
+                SFX_ZOMBIE_GROAN,
+                SFX_ZOMBIE_DEATH,
+                SFX_MOWER,
+                SFX_VICTORY,
+                SFX_DEFEAT,
+                SFX_CLICK,
+                SFX_WIND
         );
     }
 
@@ -103,11 +126,95 @@ public final class SoundManager {
         playSfx(SFX_SPLASH);
     }
 
+    /** Ambient growl, played at random while zombies are on the lawn. */
+    public void playZombieGroan() {
+        playSfx(SFX_ZOMBIE_GROAN);
+    }
+
+    /** Thud and dying groan when a zombie is shot or blown up. */
+    public void playZombieDeath() {
+        playSfx(SFX_ZOMBIE_DEATH);
+    }
+
+    /** Engine cough when a lawn mower is triggered. */
+    public void playMower() {
+        playSfx(SFX_MOWER);
+    }
+
+    /** Short bell fanfare on the victory screen. */
+    public void playVictory() {
+        playSfx(SFX_VICTORY);
+    }
+
+    /** Low descending sting on the game-over screen. */
+    public void playDefeat() {
+        playSfx(SFX_DEFEAT);
+    }
+
+    /** Soft tick for menu/button interactions. */
+    public void playClick() {
+        playSfx(SFX_CLICK);
+    }
+
+    /** Starts the looping winter-wind bed used during gameplay. Safe to call twice. */
+    public void startWind() {
+        windRequested = true;
+        if (muted || ambientWind != null) {
+            return;
+        }
+        AudioClip clip = ResourceManager.getInstance().getAudioClip(SFX_WIND);
+        if (clip == null) {
+            return;
+        }
+        try {
+            clip.setCycleCount(AudioClip.INDEFINITE);
+            clip.setVolume(volume * WIND_GAIN);
+            clip.play();
+            ambientWind = clip;
+        } catch (Exception | LinkageError ignored) {
+            // No audio device: gameplay continues silently
+        }
+    }
+
+    /** Stops the wind bed and forgets that gameplay wants it (pause/exit). */
+    public void stopWind() {
+        windRequested = false;
+        stopWindClip();
+    }
+
+    private void stopWindClip() {
+        if (ambientWind == null) {
+            return;
+        }
+        try {
+            ambientWind.stop();
+        } catch (Exception | LinkageError ignored) {
+            // Clip already stopped or audio device gone
+        }
+        ambientWind = null;
+    }
+
     public void setMuted(boolean muted) {
         this.muted = muted;
+        if (muted) {
+            stopWindClip();
+        } else if (windRequested) {
+            startWind();
+        }
     }
 
     public boolean isMuted() {
+        return muted;
+    }
+
+    /**
+     * Mutes or unmutes music and effects together, for the M key on every screen.
+     *
+     * @return the new muted state
+     */
+    public boolean toggleMuted() {
+        setMuted(!muted);
+        MusicPlayer.getInstance().setMuted(muted);
         return muted;
     }
 
@@ -116,6 +223,9 @@ public final class SoundManager {
             return;
         }
         this.volume = Math.max(0.0, Math.min(1.0, volume));
+        if (ambientWind != null) {
+            ambientWind.setVolume(this.volume * WIND_GAIN);
+        }
     }
 
     public double getVolume() {

@@ -32,6 +32,7 @@ class SoundManagerTest {
     @BeforeEach
     void setUp() {
         soundManager = SoundManager.getInstance();
+        soundManager.stopWind();
         soundManager.setMuted(false);
         soundManager.setVolume(0.7);
         eventBus = CombatEventBus.getInstance();
@@ -42,6 +43,9 @@ class SoundManagerTest {
     @AfterEach
     void tearDown() {
         soundManager.unregisterListeners(eventBus);
+        soundManager.stopWind();
+        soundManager.setMuted(false);
+        MusicPlayer.getInstance().setMuted(false);
         eventBus.clear();
         ResourceManager.getInstance().clearCache();
     }
@@ -53,7 +57,7 @@ class SoundManagerTest {
     }
 
     @Test
-    @DisplayName("All 8 bundled WAV audio assets exist on classpath with valid PCM WAV size > 44 bytes")
+    @DisplayName("All bundled WAV audio assets exist on classpath with valid PCM WAV size > 44 bytes")
     void testAllAudioAssetsExistAndAreValidWav() throws IOException {
         List<String> expectedAssets = List.of(
                 SoundManager.SFX_SHOOT,
@@ -62,6 +66,13 @@ class SoundManagerTest {
                 SoundManager.SFX_BOOM,
                 SoundManager.SFX_SUN,
                 SoundManager.SFX_SPLASH,
+                SoundManager.SFX_ZOMBIE_GROAN,
+                SoundManager.SFX_ZOMBIE_DEATH,
+                SoundManager.SFX_MOWER,
+                SoundManager.SFX_VICTORY,
+                SoundManager.SFX_DEFEAT,
+                SoundManager.SFX_CLICK,
+                SoundManager.SFX_WIND,
                 MusicPlayer.BGM_MENU,
                 MusicPlayer.BGM_DAY_THEME
         );
@@ -108,6 +119,21 @@ class SoundManagerTest {
     }
 
     @Test
+    @DisplayName("toggleMuted mutes both effects and background music")
+    void testToggleMutedCoversMusicAndSfx() {
+        soundManager.setMuted(false);
+        MusicPlayer.getInstance().setMuted(false);
+
+        assertTrue(soundManager.toggleMuted());
+        assertTrue(soundManager.isMuted());
+        assertTrue(MusicPlayer.getInstance().isMuted());
+
+        assertFalse(soundManager.toggleMuted());
+        assertFalse(soundManager.isMuted());
+        assertFalse(MusicPlayer.getInstance().isMuted());
+    }
+
+    @Test
     @DisplayName("Preload, direct SFX calls, and CombatEventBus triggers do not throw in headless CLI")
     void testHeadlessPlaybackAndEventBusIntegration() {
         assertDoesNotThrow(() -> soundManager.preloadDefaults());
@@ -117,6 +143,15 @@ class SoundManagerTest {
         assertDoesNotThrow(() -> soundManager.playBoom());
         assertDoesNotThrow(() -> soundManager.playSunCollected());
         assertDoesNotThrow(() -> soundManager.playSplash());
+        assertDoesNotThrow(() -> soundManager.playZombieGroan());
+        assertDoesNotThrow(() -> soundManager.playZombieDeath());
+        assertDoesNotThrow(() -> soundManager.playMower());
+        assertDoesNotThrow(() -> soundManager.playVictory());
+        assertDoesNotThrow(() -> soundManager.playDefeat());
+        assertDoesNotThrow(() -> soundManager.playClick());
+        assertDoesNotThrow(() -> soundManager.startWind());
+        assertDoesNotThrow(() -> soundManager.startWind());
+        assertDoesNotThrow(() -> soundManager.stopWind());
         assertDoesNotThrow(() -> soundManager.playSfx("/assets/audio/sfx/missing.wav"));
         assertDoesNotThrow(() -> soundManager.playSfx(null));
 
@@ -133,6 +168,10 @@ class SoundManagerTest {
         assertDoesNotThrow(() -> eventBus.publish(new SunCollectedEvent(25, 150.0, 180.0)));
         assertDoesNotThrow(() -> eventBus.publish(
                 new ZombieDeathEvent(null, ZombieDeathEvent.DeathCause.DROWNED)));
+        assertDoesNotThrow(() -> eventBus.publish(
+                new ZombieDeathEvent(null, ZombieDeathEvent.DeathCause.KILLED)));
+        assertDoesNotThrow(() -> eventBus.publish(
+                new ZombieDeathEvent(null, ZombieDeathEvent.DeathCause.MOWED)));
 
         soundManager.unregisterListeners(eventBus);
         assertEquals(0, eventBus.getListenerCount(BulletHitEvent.class));
