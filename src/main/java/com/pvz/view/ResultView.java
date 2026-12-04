@@ -159,12 +159,16 @@ public final class ResultView {
         return result.drowned() > 0 ? line + " · chết đuối: " + result.drowned() : line;
     }
 
-    /** "Wave đã vượt qua: 3/5" for campaign; turn progress is not tracked yet for custom. */
+    /** "Wave đã vượt qua: 3/5", "Turn đã vượt qua: 4/5" or endless progress. */
     static String progressLine(RunResult result) {
         GameMap map = result.map();
         if (map.getMode() == MapMode.CAMPAIGN) {
             return "Wave đã vượt qua: " + result.wavesCleared() + "/" + map.getWaves().size();
         }
-        return map.isEndless() ? "Chế độ: Vô hạn" : "Chế độ: " + map.getMaxTurns() + " turn";
+        if (map.isEndless()) {
+            return "Chế độ: Vô hạn · Turn đạt: " + result.wavesCleared();
+        }
+        return "Turn đã vượt qua: " + Math.min(result.wavesCleared(), map.getMaxTurns())
+                + "/" + map.getMaxTurns();
     }
 }

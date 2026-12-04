@@ -506,6 +506,11 @@ public class PlayingState implements GameState {
         return practiceReturn != null;
     }
 
+    /** Editor screen to return to after a play-test; null for a normal game. */
+    public GameState getPracticeReturn() {
+        return practiceReturn;
+    }
+
     public GameBoard getGameBoard() {
         return gameBoard;
     }
