@@ -586,6 +586,19 @@ src/
 └── records.json     # Kỷ lục theo mã bố cục
 ```
 
+### Build & đóng gói
+```bash
+./mvnw test                 # chạy 243 bài kiểm thử
+./mvnw javafx:run           # chạy trực tiếp từ source
+./scripts/package.sh        # đóng gói bản Linux x86_64
+```
+
+`scripts/package.sh` tạo `target/PvZ-Christmas-linux-x86_64.tar.gz`, bên trong là app image tự chứa JDK + JavaFX (không cần cài Java trên máy đích):
+```bash
+tar -xzf target/PvZ-Christmas-linux-x86_64.tar.gz -C /tmp
+/tmp/PvZ-Christmas/bin/PvZ-Christmas
+```
+
 > **Trạng thái hiện tại:** toàn bộ package đã có code và test trên `main`; `mvn test` chạy 243 bài kiểm thử, CI chạy tự động trên GitHub Actions. Game có đủ Campaign + Custom, Map Editor, kỷ lục, tính điểm, âm thanh (BGM/SFX/gió nền, phím **M** tắt tiếng), bộ sprite **Christmas pixel-art** (fallback hình khối nếu thiếu ảnh), animation walk cycle 2 frame và tuyết rơi trên menu lẫn màn chơi.
 
 ---
