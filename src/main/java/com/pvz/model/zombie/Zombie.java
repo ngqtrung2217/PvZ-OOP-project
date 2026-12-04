@@ -269,22 +269,20 @@ public abstract class Zombie extends Entity {
     }
 
     /**
-     * Queries the terrain type under this zombie's center (or left edge) via {@link TerrainQuery}.
+     * Queries the terrain under the zombie's front edge (its left edge, because zombies
+     * walk towards the house). README 3.3: the water check must trigger when the front of
+     * the hitbox enters a water tile, before any plant collision.
      */
     public TileType getCurrentTileType() {
         TerrainQuery query = terrainQuery != null ? terrainQuery : board;
         if (query == null) {
             return null;
         }
-        TileType tileType = query.getTileType(lane, x + width / 2.0);
-        if (tileType == null) {
-            tileType = query.getTileType(lane, x);
-        }
-        return tileType;
+        return query.getTileType(lane, x);
     }
 
     /**
-     * Checks whether this zombie's feet/center are on a WATER tile.
+     * Checks whether this zombie's front edge is on a WATER tile.
      */
     public boolean isOnWater() {
         return getCurrentTileType() == TileType.WATER;
