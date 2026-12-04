@@ -547,8 +547,8 @@ src/
 │   └── resources/                                      # Chỉ đọc khi đóng gói .jar
 │       ├── assets/
 │       │   ├── audio/
-│       │   │   ├── bgm/                                # `day_theme.mp3`, `menu.mp3`
-│       │   │   └── sfx/                                # `shoot.wav`, `chomp.wav`, `boom.wav`, `splash.wav`
+│       │   │   ├── bgm/                                # `day_theme.wav`, `menu.wav`
+│       │   │   └── sfx/                                # `shoot.wav`, `splat.wav`, `chomp.wav`, `boom.wav`, `sun.wav`, `splash.wav`
 │       │   └── sprites/
 │       │       ├── plants/
 │       │       ├── zombies/

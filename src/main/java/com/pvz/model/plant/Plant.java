@@ -1,6 +1,11 @@
 package com.pvz.model.plant;
 
 import com.pvz.model.base.Entity;
+import com.pvz.system.resource.ResourceManager;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
+
+import java.util.Locale;
 
 /**
  * Abstract base class for all plants in the game.
@@ -65,5 +70,25 @@ public abstract class Plant extends Entity {
 
     public int getMaxHp() {
         return maxHp;
+    }
+
+    /** Classpath of this plant's sprite; subclasses with damage variants override it. */
+    protected String spritePath() {
+        return "/assets/sprites/plants/" + type.name().toLowerCase(Locale.ROOT) + ".png";
+    }
+
+    /**
+     * Draws the sprite over the plant's cell.
+     *
+     * @return true when the sprite exists and was drawn; false tells the caller to use
+     *         its geometric fallback
+     */
+    protected boolean renderSprite(GraphicsContext gc) {
+        Image sprite = ResourceManager.getInstance().getImage(spritePath());
+        if (sprite == null) {
+            return false;
+        }
+        gc.drawImage(sprite, x, y, width, height);
+        return true;
     }
 }

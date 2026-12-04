@@ -23,6 +23,9 @@ public class LilyPad extends Plant {
 
     @Override
     public void render(GraphicsContext gc) {
+        if (renderSprite(gc)) {
+            return;
+        }
         // Flat floating pad near the bottom of the water cell so topPlant sits visibly above it
         gc.setFill(Color.web("#66BB6A"));
         gc.fillOval(x + width * 0.10, y + height * 0.62, width * 0.80, height * 0.28);

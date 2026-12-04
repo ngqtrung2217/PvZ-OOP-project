@@ -70,6 +70,9 @@ public class SnowPea extends Plant {
 
     @Override
     public void render(GraphicsContext gc) {
+        if (renderSprite(gc)) {
+            return;
+        }
         // Stem
         gc.setFill(Color.web("#0277BD"));
         gc.fillRect(x + width * 0.44, y + height * 0.48, width * 0.12, height * 0.36);

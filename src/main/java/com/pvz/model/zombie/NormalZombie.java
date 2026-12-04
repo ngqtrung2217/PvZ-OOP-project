@@ -26,4 +26,9 @@ public class NormalZombie extends Zombie {
         super(x, y, WIDTH, HEIGHT, MAX_HP, SPEED, ATTACK_DAMAGE, lane, board);
         this.renderColor = Color.web("#4A7C59");
     }
+
+    @Override
+    protected String spriteName() {
+        return "normal";
+    }
 }

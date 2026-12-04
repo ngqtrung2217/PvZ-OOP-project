@@ -9,8 +9,12 @@ import com.pvz.model.zombie.state.DrowningState;
 import com.pvz.model.zombie.state.EatingState;
 import com.pvz.model.zombie.state.WalkingState;
 import com.pvz.model.zombie.state.ZombieState;
+import com.pvz.system.resource.ResourceManager;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
+
+import java.util.Locale;
 
 /**
  * Abstract base class for all Zombie variants.
@@ -39,6 +43,8 @@ public abstract class Zombie extends Entity {
     private String type = "UNKNOWN";
     protected double slowMultiplier = 1.0;
     protected double slowTimer = 0.0;
+    /** Set by the last render(): true when the sprite replaced the fallback body shapes. */
+    protected boolean usingSprite;
 
     public Zombie(double x, double y, double width, double height, int maxHp,
                   double speed, int attackDamage, int lane, GameBoard board) {
@@ -198,20 +204,46 @@ public abstract class Zombie extends Entity {
         this.slowMultiplier = 1.0;
     }
 
+    /** Sprite file name without extension; subclasses with armour or pole variants override. */
+    protected String spriteName() {
+        return type == null ? "zombie" : type.toLowerCase(Locale.ROOT);
+    }
+
+    protected String spritePath() {
+        return "/assets/sprites/zombies/" + spriteName() + ".png";
+    }
+
+    /**
+     * Draws the sprite over this zombie's hitbox.
+     *
+     * @return true when a sprite was drawn; subclasses use {@link #usingSprite} to skip
+     *         their geometric accessory
+     */
+    protected boolean renderSprite(GraphicsContext gc) {
+        Image sprite = ResourceManager.getInstance().getImage(spritePath());
+        usingSprite = sprite != null;
+        if (sprite != null) {
+            gc.drawImage(sprite, x, y, width, height);
+        }
+        return usingSprite;
+    }
+
     @Override
     public void render(GraphicsContext gc) {
         if (gc == null) {
             return;
         }
 
-        // Draw fallback body rectangle
-        gc.setFill(renderColor != null ? renderColor : Color.DARKGRAY);
-        gc.fillRect(x, y, width, height);
+        if (!renderSprite(gc)) {
+            // Draw fallback body rectangle
+            gc.setFill(renderColor != null ? renderColor : Color.DARKGRAY);
+            gc.fillRect(x, y, width, height);
 
-        // Body outline
-        gc.setStroke(Color.BLACK);
-        gc.setLineWidth(1.0);
-        gc.strokeRect(x, y, width, height);
+            // Body outline
+            gc.setStroke(Color.BLACK);
+            gc.setLineWidth(1.0);
+            gc.strokeRect(x, y, width, height);
+        }
 
         // Draw health bar above head
         double barWidth = width;

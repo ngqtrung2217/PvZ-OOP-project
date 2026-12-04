@@ -71,7 +71,9 @@ public class Peashooter extends Plant {
 
     @Override
     public void render(GraphicsContext gc) {
-        // Temporary Canvas fallback until TV4's ResourceManager sprites are wired in
+        if (renderSprite(gc)) {
+            return;
+        }
         gc.setFill(Color.web("#2E7D32"));
         gc.fillRect(x + width * 0.44, y + height * 0.48, width * 0.12, height * 0.36);
 
