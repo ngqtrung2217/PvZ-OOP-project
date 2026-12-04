@@ -26,9 +26,14 @@ public class FlagZombie extends Zombie {
     }
 
     @Override
+    protected String spriteName() {
+        return "flag";
+    }
+
+    @Override
     public void render(GraphicsContext gc) {
         super.render(gc);
-        if (gc == null) {
+        if (gc == null || usingSprite) {
             return;
         }
 

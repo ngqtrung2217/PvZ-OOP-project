@@ -63,6 +63,27 @@ public final class MusicPlayer {
     }
 
     /**
+     * Plays a track only when it is not already the current one, and resumes it when it
+     * was paused. Used when entering a screen that shares the current BGM, so moving
+     * between menu screens does not restart the loop.
+     */
+    public void playIfNotCurrent(String resourcePath) {
+        String normalizedPath = normalizePath(resourcePath);
+        if (normalizedPath == null) {
+            return;
+        }
+        if (normalizedPath.equals(currentTrack) && mediaPlayer != null) {
+            try {
+                mediaPlayer.play();
+            } catch (Exception | LinkageError ignored) {
+                // Safe no-op when the audio device is unavailable
+            }
+            return;
+        }
+        play(normalizedPath);
+    }
+
+    /**
      * Stops and disposes the active BGM player, if any.
      */
     public void stop() {

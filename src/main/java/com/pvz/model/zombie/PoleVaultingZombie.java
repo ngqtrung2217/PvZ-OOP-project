@@ -58,9 +58,14 @@ public class PoleVaultingZombie extends Zombie {
     }
 
     @Override
+    protected String spriteName() {
+        return hasVaulted ? "pole_vaulting_spent" : "pole_vaulting";
+    }
+
+    @Override
     public void render(GraphicsContext gc) {
         super.render(gc);
-        if (gc == null) {
+        if (gc == null || usingSprite) {
             return;
         }
 

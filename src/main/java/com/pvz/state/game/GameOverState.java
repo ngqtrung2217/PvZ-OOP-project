@@ -1,6 +1,7 @@
 package com.pvz.state.game;
 
 import com.pvz.core.GameManager;
+import com.pvz.system.audio.MusicPlayer;
 import com.pvz.view.ResultView;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
@@ -32,7 +33,7 @@ public class GameOverState implements GameState {
 
     @Override
     public void enter() {
-        // Play game over music
+        MusicPlayer.getInstance().playIfNotCurrent(MusicPlayer.BGM_MENU);
         if (records == null) {
             records = RecordSubmission.submit(result,
                     GameManager.getInstance().getRecordRepository());

@@ -179,15 +179,15 @@ Mọi hệ số nằm trong `resources/data/score_spec.json` để nhóm cân b�
 - **Nhiệm vụ & Thiết kế Class:**
   - `Zombie` (abstract, kế thừa `Entity`): thuộc tính `speed`, `attackDamage`, `currentLane`, `state`, `canSwim` (gán một lần lúc spawn theo `drownChance`).
   - Phân lớp: `NormalZombie`, `FlagZombie` (dẫn đầu mỗi turn), `ConeheadZombie` / `BucketheadZombie` (giáp phụ, đổi sprite khi vỡ giáp), `PoleVaultingZombie` (nhảy qua cây đầu tiên), `WaterZombie` (đi phao, luôn bơi được).
-  - `ZombieFactory`: tạo zombie theo `ZombieType`, nạp chỉ số và `drownChance` từ `zombies_spec.json`, nhận `Random` được tiêm vào để tung `canSwim`.
+  - `ZombieFactory`: tạo zombie theo chuỗi `type` trong `zombies_spec.json` (`NORMAL`, `FLAG`, ...), nạp chỉ số và `drownChance`, nhận `Random` được tiêm vào để tung `canSwim`.
   - **State Pattern cho Zombie:** interface `ZombieState` với `WalkingState`, `EatingState`, `VaultingState`, `SwimmingState`, `DrowningState`, `DeadState`.
     - `EatingState` ăn `topPlant` trước `basePlant`; ăn xong hỏi `TerrainQuery` để về `SwimmingState` hoặc `WalkingState`.
     - Kiểm tra chết đuối được ưu tiên trước kiểm tra va chạm cây.
   - **Strategy Pattern cho Spawn:**
-    - `SpawnPolicy` (interface): `List<SpawnRequest> update(double dt)`, `boolean isFinished()`, `int currentTurn()`.
+    - `SpawnPolicy` (interface): `List<Zombie> update(double dt, GameBoard board, List<Zombie> active, ZombieFactory factory)`, `getCurrentWaveIndex()`, `isAllWavesCleared(...)`, `getBannerText()`.
     - `ScriptedSpawnPolicy`: đọc `Wave` / `WaveEntry` từ file màn Campaign.
-    - `EscalatingRandomSpawnPolicy`: thời gian ân hạn, `interval(n) = max(T_min, T0 · decay^n)`, hàng ngẫu nhiên, loại zombie theo trọng số từng turn, `maxTurns` có thể `null`, trần `maxAliveZombies`.
-  - `WaveManager`: giữ một `SpawnPolicy`, chuyển `SpawnRequest` thành zombie trên bàn cờ, phát banner "Turn n".
+    - `EscalatingRandomSpawnPolicy`: thời gian ân hạn, turn dài `turnDuration` giây, `interval(n) = max(T_min, T0 · decay^n)`, hàng ngẫu nhiên, loại zombie theo bảng trọng số từng turn, `maxTurns` có thể `null`, trần `maxAliveZombies`.
+  - `WaveManager`: giữ một `SpawnPolicy`, chuyển yêu cầu spawn thành zombie trên bàn cờ, phát banner "Turn n" (Custom) hoặc "Đợt lớn!" (Campaign).
 - **Kiến thức kỹ thuật chi tiết cần học:**
   1. **Finite State Machine (FSM):** tách hành vi zombie, chuyển trạng thái không dùng `if-else` lồng nhau.
   2. **Safe Removal:** dùng `Iterator<Zombie>` loại bỏ zombie đã chết, tránh `ConcurrentModificationException`.
@@ -289,7 +289,7 @@ classDiagram
         <<abstract>>
         #int row
         #int col
-        +canPlace(PlantType type, Cell cell) bool
+        +canPlant() bool
     }
     class Cell {
         -Tile tile
@@ -307,9 +307,10 @@ classDiagram
     }
     class SpawnPolicy {
         <<interface>>
-        +update(double dt) List
-        +isFinished() bool
-        +currentTurn() int
+        +update(dt, board, active, factory) List
+        +getCurrentWaveIndex() int
+        +isAllWavesCleared(active) bool
+        +getBannerText() String
     }
     class MapBuilder {
         <<interface>>
@@ -403,11 +404,12 @@ src/
 │   │   │   ├── board/                                  # [Trung] Bàn cờ
 │   │   │   │   ├── GameBoard.java                      # Lưới Cell[5][9], Pixel <-> Grid
 │   │   │   │   ├── Cell.java                           # Tile + basePlant + topPlant
+│   │   │   │   ├── PlantGrid.java                      # Quy tắc trồng cây theo tầng
 │   │   │   │   ├── Lane.java                           # Quản lý từng hàng
 │   │   │   │   └── TerrainQuery.java                   # Interface tra địa hình cho zombie
 │   │   │   │
 │   │   │   ├── tile/                                   # [Trung] Địa hình
-│   │   │   │   ├── Tile.java                           # canPlace(PlantType, Cell)
+│   │   │   │   ├── Tile.java                           # canPlant() + sprite/fallback
 │   │   │   │   ├── GrassTile.java                      # Mọi cây trừ LilyPad
 │   │   │   │   ├── WaterTile.java                      # LilyPad, rồi 1 cây trên LilyPad
 │   │   │   │   ├── CraterTile.java                     # Không trồng được, zombie đi qua
@@ -433,18 +435,21 @@ src/
 │   │   │   │
 │   │   │   ├── zombie/                                 # [Ngọc Minh] Zombie
 │   │   │   │   ├── Zombie.java                         # speed, dmg, lane, canSwim
-│   │   │   │   ├── ZombieType.java
 │   │   │   │   ├── ZombieFactory.java                  # Nạp spec + tung canSwim
-│   │   │   │   ├── basic/
-│   │   │   │   │   ├── NormalZombie.java
-│   │   │   │   │   └── FlagZombie.java                 # Dẫn đầu mỗi turn
-│   │   │   │   ├── armored/
-│   │   │   │   │   ├── ConeheadZombie.java
-│   │   │   │   │   └── BucketheadZombie.java
-│   │   │   │   ├── special/
-│   │   │   │   │   └── PoleVaultingZombie.java
-│   │   │   │   └── aquatic/
-│   │   │   │       └── WaterZombie.java                # drownChance = 0
+│   │   │   │   ├── NormalZombie.java
+│   │   │   │   ├── FlagZombie.java                     # Dẫn đầu mỗi turn
+│   │   │   │   ├── ConeheadZombie.java
+│   │   │   │   ├── BucketheadZombie.java
+│   │   │   │   ├── PoleVaultingZombie.java
+│   │   │   │   ├── WaterZombie.java                    # drownChance = 0
+│   │   │   │   └── state/                              # FSM zombie
+│   │   │   │       ├── ZombieState.java
+│   │   │   │       ├── WalkingState.java
+│   │   │   │       ├── EatingState.java                # Ăn TOP trước BASE
+│   │   │   │       ├── VaultingState.java
+│   │   │   │       ├── SwimmingState.java
+│   │   │   │       ├── DrowningState.java
+│   │   │   │       └── DeadState.java
 │   │   │   │
 │   │   │   ├── projectile/                             # [Tuấn Minh] Đường đạn
 │   │   │   │   ├── Projectile.java
@@ -455,9 +460,9 @@ src/
 │   │   │   ├── wave/                                   # [Ngọc Minh] Spawn (Strategy Pattern)
 │   │   │   │   ├── WaveManager.java                    # Giữ 1 SpawnPolicy, banner "Turn n"
 │   │   │   │   ├── SpawnPolicy.java                    # Interface chiến lược spawn
-│   │   │   │   ├── SpawnRequest.java                   # (ZombieType, lane)
 │   │   │   │   ├── ScriptedSpawnPolicy.java            # Campaign: wave kịch bản
-│   │   │   │   ├── EscalatingRandomSpawnPolicy.java    # Custom: ngẫu nhiên, tăng dần
+│   │   │   │   ├── EscalatingRandomSpawnPolicy.java    # Custom: turn theo thời gian, trọng số
+│   │   │   │   ├── SpawnSpec.java                      # Đọc spawn_spec.json
 │   │   │   │   ├── Wave.java
 │   │   │   │   └── WaveEntry.java
 │   │   │   │
@@ -469,22 +474,15 @@ src/
 │   │   │       └── DeckManager.java                    # Lọc theo allowedPlants
 │   │   │
 │   │   ├── state/
-│   │   │   ├── game/                                   # [Trung] Trạng thái game
-│   │   │   │   ├── GameState.java
-│   │   │   │   ├── MenuState.java
-│   │   │   │   ├── PlayingState.java                   # Đếm thời gian sinh tồn, kiểm tra kết thúc
-│   │   │   │   ├── PauseState.java
-│   │   │   │   ├── VictoryState.java
-│   │   │   │   └── GameOverState.java
-│   │   │   │
-│   │   │   └── zombie/                                 # [Ngọc Minh] FSM zombie
-│   │   │       ├── ZombieState.java
-│   │   │       ├── WalkingState.java
-│   │   │       ├── EatingState.java                    # Ăn TOP trước BASE, quay về đúng state
-│   │   │       ├── VaultingState.java
-│   │   │       ├── SwimmingState.java
-│   │   │       ├── DrowningState.java                  # Animation chìm rồi chết
-│   │   │       └── DeadState.java
+│   │   │   └── game/                                   # [Trung] Trạng thái game
+│   │   │       ├── GameState.java
+│   │   │       ├── MenuState.java
+│   │   │       ├── PlayingState.java                   # Đếm thời gian sinh tồn, kiểm tra kết thúc
+│   │   │       ├── PauseState.java
+│   │   │       ├── VictoryState.java
+│   │   │       ├── GameOverState.java
+│   │   │       ├── RunResult.java
+│   │   │       └── RecordSubmission.java
 │   │   │
 │   │   ├── system/                                     # [Tuấn Minh] Chiến đấu & Tiện ích
 │   │   │   ├── collision/
@@ -535,10 +533,8 @@ src/
 │   │   │       └── RunRecordDTO.java
 │   │   │
 │   │   └── view/                                       # [Quang & Trung] Giao diện JavaFX
-│   │       ├── SceneManager.java
 │   │       ├── GameCanvas.java
-│   │       ├── HUDView.java                            # Sun, thẻ cây, đồng hồ, Turn n/N, điểm
-│   │       ├── MainMenuView.java
+│   │       ├── HUDView.java                            # Sun, thẻ cây, đồng hồ, Turn n/N, điểm, banner
 │   │       ├── LevelSelectView.java
 │   │       ├── MapEditorView.java
 │   │       ├── MapEditorController.java
@@ -547,8 +543,8 @@ src/
 │   └── resources/                                      # Chỉ đọc khi đóng gói .jar
 │       ├── assets/
 │       │   ├── audio/
-│       │   │   ├── bgm/                                # `day_theme.mp3`, `menu.mp3`
-│       │   │   └── sfx/                                # `shoot.wav`, `chomp.wav`, `boom.wav`, `splash.wav`
+│       │   │   ├── bgm/                                # `day_theme.wav`, `menu.wav`
+│       │   │   └── sfx/                                # `shoot.wav`, `splat.wav`, `chomp.wav`, `boom.wav`, `sun.wav`, `splash.wav`
 │       │   └── sprites/
 │       │       ├── plants/
 │       │       ├── zombies/
@@ -564,18 +560,23 @@ src/
 │       │
 │       └── levels/
 │           └── campaign/
-│               ├── level_1_day.json
-│               └── level_2_pool.json
+│               ├── level_1_easy.json
+│               ├── level_2_medium.json
+│               └── level_3_hard.json
 │
 └── test/java/com/pvz/                                  # [Toàn nhóm] JUnit 5
-    ├── core/
-    │   ├── GameBoardTest.java                          # Grid <-> Pixel, canPlace theo tile & tầng cây
-    │   └── GameManagerTest.java                        # Chuyển State, Sun phiên chơi
-    ├── plant/                                          # [TV2] PlantFactoryTest, DeckManagerTest (lọc allowedPlants)
-    ├── zombie/                                         # [TV3] ZombieFSMTest, SwimDecisionTest, EatingOnWaterTest
-    ├── wave/                                           # [TV3] EscalatingSpawnTest (interval >= T_min, seed cố định, maxTurns = null)
-    ├── system/                                         # [TV4] CollisionTest, ScoreCalculatorTest
-    └── builder/                                        # [TV5] MapBuilderTest, MapValidatorTest, JsonSerializationTest, RecordRepositoryTest
+    ├── core/                                           # GameBoardTest, GameManagerTest
+    ├── plant/                                          # PlantFactoryTest, DeckManagerTest, PlantEconomyTest
+    ├── zombie/                                         # ZombieFSMTest, SwimDecisionTest, EatingOnWaterTest
+    ├── wave/                                           # EscalatingSpawnTest
+    ├── system/                                         # CollisionTest, ScoreCalculatorTest, ScoreTrackerTest,
+    │                                                   # SoundManagerTest, MusicPlayerTest, EffectManagerTest,
+    │                                                   # SpriteAssetsTest, ...
+    ├── builder/                                        # MapBuilderTest, MapValidatorTest, LevelDirectorTest
+    ├── io/                                             # JsonSerializationTest, RecordRepositoryTest, ...
+    ├── state/game/                                     # PlayingStateTest, PlantGameplayTest, RecordSubmissionTest
+    └── view/                                           # MapEditorViewTest, MapEditorControllerTest,
+                                                        # LevelSelectViewTest, HUDViewTest
 ```
 
 **Dữ liệu người dùng** (không nằm trong jar):
@@ -585,7 +586,7 @@ src/
 └── records.json     # Kỷ lục theo mã bố cục
 ```
 
-> **Trạng thái hiện tại (nhánh `feat/core-engine`):** phần Engine + Grid + State đã chạy được và có test (`mvn test`). Các package còn lại là khung kế hoạch để các thành viên bổ sung dần.
+> **Trạng thái hiện tại:** toàn bộ package đã có code và test trên `main`; `mvn test` chạy 242 bài kiểm thử. Game có đủ Campaign + Custom, Map Editor, kỷ lục, tính điểm, âm thanh (BGM/SFX) và sprite (có fallback hình khối nếu thiếu ảnh).
 
 ---
 

@@ -52,9 +52,14 @@ public class ConeheadZombie extends Zombie {
     }
 
     @Override
+    protected String spriteName() {
+        return armorHp > 0 ? "conehead" : "conehead_broken";
+    }
+
+    @Override
     public void render(GraphicsContext gc) {
         super.render(gc);
-        if (gc == null) {
+        if (gc == null || usingSprite) {
             return;
         }
 

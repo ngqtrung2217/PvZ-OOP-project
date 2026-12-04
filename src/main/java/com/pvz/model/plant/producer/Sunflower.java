@@ -69,6 +69,9 @@ public class Sunflower extends Plant {
 
     @Override
     public void render(GraphicsContext gc) {
+        if (renderSprite(gc)) {
+            return;
+        }
         // Stem
         gc.setFill(Color.web("#388E3C"));
         gc.fillRect(x + width * 0.45, y + height * 0.50, width * 0.10, height * 0.34);

@@ -56,6 +56,11 @@ public class ScriptedSpawnPolicy implements SpawnPolicy {
     }
 
     @Override
+    public String getBannerText() {
+        return isHugeWaveApproaching() ? "Đợt lớn!" : null;
+    }
+
+    @Override
     public int getCurrentWaveIndex() {
         return currentWaveIndex;
     }

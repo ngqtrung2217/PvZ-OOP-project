@@ -32,7 +32,12 @@ public class VaultingState implements ZombieState {
             zombie.setX(startX - GameBoard.CELL_WIDTH);
             zombie.setVaulted(true);
             zombie.setSpeed(NORMAL_WALK_SPEED);
-            zombie.changeState(new WalkingState());
+            // README 3.3: a non-swimmer is checked at the landing cell too.
+            if (zombie.isOnWater() && !zombie.canSwim()) {
+                zombie.changeState(new DrowningState());
+            } else {
+                zombie.changeState(new WalkingState());
+            }
         }
     }
 

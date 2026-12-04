@@ -28,6 +28,7 @@ import com.pvz.model.wave.ScriptedSpawnPolicy;
 import com.pvz.model.wave.SpawnPolicy;
 import com.pvz.model.wave.WaveManager;
 import com.pvz.model.zombie.Zombie;
+import com.pvz.system.audio.MusicPlayer;
 import com.pvz.system.audio.SoundManager;
 import com.pvz.system.collision.CollisionSystem;
 import com.pvz.system.defense.LawnMower;
@@ -41,15 +42,13 @@ import com.pvz.system.event.ZombieDeathEvent;
 import com.pvz.system.score.RunStats;
 import com.pvz.system.score.ScoreCalculator;
 import com.pvz.system.score.ScoreTracker;
+import com.pvz.view.HUDView;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
-import javafx.scene.text.TextAlignment;
 
 /**
  * State active during active combat / lawn defense gameplay.
@@ -69,12 +68,6 @@ public class PlayingState implements GameState {
     public static final double HOUSE_X = GameBoard.START_X - GameBoard.CELL_WIDTH / 2.0;
     /** Right edge of the lawn, where zombies appear; plants only shoot at what is on it. */
     static final double LAWN_RIGHT = GameBoard.START_X + GameBoard.COLS * GameBoard.CELL_WIDTH;
-
-    // Shovel button, right of the seed bar (which starts at DeckManager.DEFAULT_START_X)
-    static final double SHOVEL_X = 700;
-    static final double SHOVEL_Y = DeckManager.DEFAULT_START_Y;
-    static final double SHOVEL_W = 72;
-    static final double SHOVEL_H = DeckManager.DEFAULT_CARD_HEIGHT;
 
     private final GameMap map;
     /** The editor to go back to after a play-test; null in a normal game. */
@@ -96,6 +89,7 @@ public class PlayingState implements GameState {
     private final List<Sun> suns = new ArrayList<>();
     private final List<Projectile> projectiles = new ArrayList<>();
     private final EffectManager effects = new EffectManager();
+    private final HUDView hud = new HUDView();
     private boolean finished;
 
     /**
@@ -154,6 +148,7 @@ public class PlayingState implements GameState {
         // PauseState resumes by re-entering this same instance, so resetting here
         // would silently wipe the player's sun on every pause/resume cycle.
         // Subscribing again on resume is harmless: the bus ignores duplicates.
+        MusicPlayer.getInstance().playIfNotCurrent(MusicPlayer.BGM_DAY_THEME);
         CombatEventBus bus = CombatEventBus.getInstance();
         scoreTracker.attach(bus);
         effects.registerListeners(bus);
@@ -278,13 +273,19 @@ public class PlayingState implements GameState {
     private void connect(Plant plant) {
         if (plant instanceof Peashooter shooter) {
             shooter.setZombieInLaneSupplier(() -> zombieAhead(shooter));
-            shooter.setOnShoot(p -> projectiles.add(new PeaProjectile(p.getProjectileSpawnX(),
-                    p.getProjectileSpawnY(), p.getRow(), PeaProjectile.DEFAULT_SPEED, p.getDamage())));
+            shooter.setOnShoot(p -> {
+                SoundManager.getInstance().playShoot();
+                projectiles.add(new PeaProjectile(p.getProjectileSpawnX(),
+                        p.getProjectileSpawnY(), p.getRow(), PeaProjectile.DEFAULT_SPEED, p.getDamage()));
+            });
         } else if (plant instanceof SnowPea shooter) {
             shooter.setZombieInLaneSupplier(() -> zombieAhead(shooter));
-            shooter.setOnShoot(p -> projectiles.add(new SnowPeaProjectile(p.getProjectileSpawnX(),
-                    p.getProjectileSpawnY(), p.getRow(), SnowPeaProjectile.DEFAULT_SPEED,
-                    p.getDamage(), p.getSlowFactor(), SnowPeaProjectile.DEFAULT_SLOW_DURATION)));
+            shooter.setOnShoot(p -> {
+                SoundManager.getInstance().playShoot();
+                projectiles.add(new SnowPeaProjectile(p.getProjectileSpawnX(),
+                        p.getProjectileSpawnY(), p.getRow(), SnowPeaProjectile.DEFAULT_SPEED,
+                        p.getDamage(), p.getSlowFactor(), SnowPeaProjectile.DEFAULT_SLOW_DURATION));
+            });
         } else if (plant instanceof Sunflower sunflower) {
             sunflower.setRandom(random);
             sunflower.setOnSunProduced(suns::add);
@@ -366,76 +367,11 @@ public class PlayingState implements GameState {
         for (Sun sun : suns) {
             sun.render(gc);
         }
-        renderHUD(gc);
+        hud.render(gc, this);
     }
 
-    private void renderHUD(GraphicsContext gc) {
-        double width = gc.getCanvas().getWidth();
-        int sun = GameManager.getInstance().getSun();
-
-        // Sun counter panel
-        gc.setFill(Color.web("#795548"));
-        gc.fillRoundRect(20, 20, 160, 50, 10, 10);
-        gc.setStroke(Color.web("#5D4037"));
-        gc.setLineWidth(2.0);
-        gc.strokeRoundRect(20, 20, 160, 50, 10, 10);
-        gc.setFill(Color.web("#FDD835"));
-        gc.fillOval(30, 28, 34, 34);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.setFill(Color.WHITE);
-        gc.setFont(Font.font("Arial", FontWeight.BOLD, 22));
-        gc.fillText(String.valueOf(sun), 75, 53);
-
-        deck.render(gc, sun);
-        renderShovelButton(gc);
-
-        // Map name, progress, time and score under the lawn, clear of the seed bar
-        double infoY = GameBoard.START_Y + GameBoard.ROWS * GameBoard.CELL_HEIGHT + 36;
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.setFill(Color.WHITE);
-        gc.setFont(Font.font("Arial", FontWeight.BOLD, 18));
-        gc.fillText(map.getName(), width / 2.0, infoY);
-        gc.setFont(Font.font("Arial", FontWeight.NORMAL, 16));
-        gc.setFill(Color.web("#D1D5DB"));
-        gc.fillText(progressText() + "   ·   " + formatTime(stats.getSurvivalSeconds())
-                + "   ·   Điểm: " + currentScore(), width / 2.0, infoY + 24);
-
-        if (waveManager.isHugeWaveApproaching()) {
-            gc.setFill(Color.web("#F87171"));
-            gc.setFont(Font.font("Arial", FontWeight.BOLD, 16));
-            gc.fillText("Đợt lớn!", width / 2.0, infoY + 48);
-        }
-
-        gc.setTextAlign(TextAlignment.RIGHT);
-        gc.setFont(Font.font("Arial", FontWeight.NORMAL, 14));
-        gc.setFill(Color.web("#D1D5DB"));
-        gc.fillText(isPractice() ? "[P] Tạm dừng | [ESC] Về editor" : "[P] Tạm dừng | [ESC] Menu",
-                width - 20, 40);
-        gc.fillText("[1-9] Chọn cây | [S] Xẻng | Chuột phải: bỏ chọn", width - 20, 62);
-        if (isPractice()) {
-            gc.setFill(Color.web("#FBBF24"));
-            gc.fillText("Chơi thử – không lưu kỷ lục", width - 20, 84);
-        }
-    }
-
-    private void renderShovelButton(GraphicsContext gc) {
-        gc.setFill(shovel.isActive() ? Color.web("#A1887F") : Color.web("#D7CCC8"));
-        gc.fillRoundRect(SHOVEL_X, SHOVEL_Y, SHOVEL_W, SHOVEL_H, 8, 8);
-        gc.setStroke(shovel.isActive() ? Color.web("#FFEB3B") : Color.web("#5D4037"));
-        gc.setLineWidth(shovel.isActive() ? 3.0 : 2.0);
-        gc.strokeRoundRect(SHOVEL_X, SHOVEL_Y, SHOVEL_W, SHOVEL_H, 8, 8);
-        // Blade and handle
-        gc.setFill(Color.web("#90A4AE"));
-        gc.fillRoundRect(SHOVEL_X + 24, SHOVEL_Y + 34, 24, 26, 6, 6);
-        gc.setFill(Color.web("#6D4C41"));
-        gc.fillRect(SHOVEL_X + 33, SHOVEL_Y + 10, 6, 26);
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.setFill(Color.web("#212121"));
-        gc.setFont(Font.font("Arial", FontWeight.BOLD, 11));
-        gc.fillText("Xẻng", SHOVEL_X + SHOVEL_W / 2.0, SHOVEL_Y + SHOVEL_H - 6);
-    }
-
-    private String progressText() {
+    /** "Wave n/N" for a campaign, "Turn n/N" or endless for a custom map. */
+    public String getProgressText() {
         int done = waveManager.getCurrentWaveIndex();
         if (map.getMode() == MapMode.CAMPAIGN) {
             int total = waveManager.getTotalWaves();
@@ -473,7 +409,7 @@ public class PlayingState implements GameState {
         if (collectSunAt(x, y)) {
             return;
         }
-        if (x >= SHOVEL_X && x <= SHOVEL_X + SHOVEL_W && y >= SHOVEL_Y && y <= SHOVEL_Y + SHOVEL_H) {
+        if (HUDView.isOnShovelButton(x, y)) {
             toggleShovel();
             return;
         }
@@ -568,6 +504,11 @@ public class PlayingState implements GameState {
     /** True for an editor play-test. */
     public boolean isPractice() {
         return practiceReturn != null;
+    }
+
+    /** Editor screen to return to after a play-test; null for a normal game. */
+    public GameState getPracticeReturn() {
+        return practiceReturn;
     }
 
     public GameBoard getGameBoard() {

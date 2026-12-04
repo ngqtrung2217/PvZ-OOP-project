@@ -21,6 +21,7 @@ public class EffectManager {
     private static final double DEFAULT_HIT_DURATION = 0.25;
     private static final double DEFAULT_SLOW_DURATION = 0.35;
     private static final double DEFAULT_DEATH_DURATION = 0.45;
+    private static final double DEFAULT_SPLASH_DURATION = 0.55;
 
     private final List<ParticleEffect> activeEffects = new ArrayList<>();
 
@@ -30,8 +31,13 @@ public class EffectManager {
     private final CombatListener<BombExplosionEvent> bombExplosionListener =
             event -> spawnExplosion(event.getX(), event.getY(), event.getRadius());
 
-    private final CombatListener<ZombieDeathEvent> zombieDeathListener =
-            event -> spawnZombieDeath(event.getX(), event.getY());
+    private final CombatListener<ZombieDeathEvent> zombieDeathListener = event -> {
+        if (event.getCause() == ZombieDeathEvent.DeathCause.DROWNED) {
+            spawnWaterSplash(event.getX(), event.getY());
+        } else {
+            spawnZombieDeath(event.getX(), event.getY());
+        }
+    };
 
     /**
      * Adds a custom {@link ParticleEffect} to the active effect list.
@@ -75,6 +81,13 @@ public class EffectManager {
         ));
     }
 
+    /** Water ring and droplets when a non-swimming zombie drowns (README 3.3). */
+    public void spawnWaterSplash(double x, double y) {
+        spawnEffect(new ParticleEffect(
+                x, y, DEFAULT_SPLASH_DURATION, 36.0, ParticleEffect.EffectType.WATER_SPLASH
+        ));
+    }
+
     /**
      * Updates all active effects and safely removes finished ones using an {@link Iterator}.
      */
@@ -110,6 +123,11 @@ public class EffectManager {
 
     public int getActiveEffectCount() {
         return activeEffects.size();
+    }
+
+    /** Active effects, oldest first. Read-only, for UI checks and tests. */
+    public List<ParticleEffect> getActiveEffects() {
+        return List.copyOf(activeEffects);
     }
 
     /**

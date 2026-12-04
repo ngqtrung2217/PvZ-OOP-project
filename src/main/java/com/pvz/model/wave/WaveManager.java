@@ -142,6 +142,11 @@ public class WaveManager {
         return spawnPolicy.isHugeWaveApproaching();
     }
 
+    /** Banner text for the HUD, or null when nothing should show. */
+    public String getBannerText() {
+        return spawnPolicy.getBannerText();
+    }
+
     public boolean isAllWavesCleared() {
         return spawnPolicy.isAllWavesCleared(activeZombies);
     }

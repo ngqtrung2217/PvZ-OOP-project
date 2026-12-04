@@ -2,6 +2,7 @@ package com.pvz.state.game;
 
 import com.pvz.core.GameManager;
 import com.pvz.io.LevelDataLoader;
+import com.pvz.system.audio.MusicPlayer;
 import com.pvz.view.LevelSelectView;
 import com.pvz.view.ResultView;
 import javafx.scene.canvas.GraphicsContext;
@@ -34,7 +35,7 @@ public class VictoryState implements GameState {
 
     @Override
     public void enter() {
-        // Play victory jingle
+        MusicPlayer.getInstance().playIfNotCurrent(MusicPlayer.BGM_MENU);
         if (records == null) {
             records = RecordSubmission.submit(result,
                     GameManager.getInstance().getRecordRepository());

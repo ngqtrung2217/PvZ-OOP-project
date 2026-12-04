@@ -192,9 +192,9 @@ class LevelSelectViewTest {
 
         assertEquals("Wave đã vượt qua: 3/5", ResultView.progressLine(
                 new RunResult(campaign, RunResult.Outcome.LOST, 10, 3)));
-        assertEquals("Chế độ: Vô hạn", ResultView.progressLine(
+        assertEquals("Chế độ: Vô hạn · Turn đạt: 0", ResultView.progressLine(
                 new RunResult(endless, RunResult.Outcome.LOST, 10, 0)));
-        assertEquals("Chế độ: 4 turn", ResultView.progressLine(
+        assertEquals("Turn đã vượt qua: 0/4", ResultView.progressLine(
                 new RunResult(limited, RunResult.Outcome.LOST, 10, 0)));
     }
 

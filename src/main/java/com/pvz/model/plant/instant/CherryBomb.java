@@ -57,16 +57,18 @@ public class CherryBomb extends Plant {
 
     @Override
     public void render(GraphicsContext gc) {
-        // Stems
-        gc.setStroke(Color.web("#2E7D32"));
-        gc.setLineWidth(3.0);
-        gc.strokeLine(x + width * 0.50, y + height * 0.16, x + width * 0.34, y + height * 0.50);
-        gc.strokeLine(x + width * 0.50, y + height * 0.16, x + width * 0.66, y + height * 0.52);
+        if (!renderSprite(gc)) {
+            // Stems
+            gc.setStroke(Color.web("#2E7D32"));
+            gc.setLineWidth(3.0);
+            gc.strokeLine(x + width * 0.50, y + height * 0.16, x + width * 0.34, y + height * 0.50);
+            gc.strokeLine(x + width * 0.50, y + height * 0.16, x + width * 0.66, y + height * 0.52);
 
-        // Two red cherries
-        gc.setFill(Color.web("#D32F2F"));
-        gc.fillOval(x + width * 0.16, y + height * 0.44, width * 0.34, height * 0.32);
-        gc.fillOval(x + width * 0.48, y + height * 0.46, width * 0.34, height * 0.32);
+            // Two red cherries
+            gc.setFill(Color.web("#D32F2F"));
+            gc.fillOval(x + width * 0.16, y + height * 0.44, width * 0.34, height * 0.32);
+            gc.fillOval(x + width * 0.48, y + height * 0.46, width * 0.34, height * 0.32);
+        }
 
         // Fuse warning ring
         if (attackSpeed > 0 && !exploded) {

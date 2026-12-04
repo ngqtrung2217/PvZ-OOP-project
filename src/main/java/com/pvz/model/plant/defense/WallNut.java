@@ -38,8 +38,19 @@ public class WallNut extends Plant {
         // Passive defensive wall; no per-frame timer needed
     }
 
+    /** The nut cracks visibly as it loses HP (three sprite stages). */
+    @Override
+    protected String spritePath() {
+        int stage = getDamageStage();
+        String suffix = stage == 0 ? "" : stage == 1 ? "_cracked" : "_broken";
+        return "/assets/sprites/plants/wall_nut" + suffix + ".png";
+    }
+
     @Override
     public void render(GraphicsContext gc) {
+        if (renderSprite(gc)) {
+            return;
+        }
         int stage = getDamageStage();
         Color bodyColor = switch (stage) {
             case 0 -> Color.web("#A1887F");

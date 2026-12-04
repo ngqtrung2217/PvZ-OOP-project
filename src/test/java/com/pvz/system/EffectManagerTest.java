@@ -94,4 +94,17 @@ class EffectManagerTest {
         assertEquals(0, effectManager.getActiveEffectCount(),
                 "Unregistered EffectManager should not spawn new effects");
     }
+
+    @Test
+    @DisplayName("A drowned zombie spawns a WATER_SPLASH effect instead of the normal death puff")
+    void testDrownedZombieSpawnsWaterSplash() {
+        effectManager.registerListeners(eventBus);
+
+        NormalZombie zombie = new NormalZombie(480.0, 300.0, 2, null);
+        eventBus.publish(new ZombieDeathEvent(zombie, ZombieDeathEvent.DeathCause.DROWNED));
+
+        assertEquals(1, effectManager.getActiveEffectCount());
+        assertEquals(ParticleEffect.EffectType.WATER_SPLASH,
+                effectManager.getActiveEffects().get(0).getType());
+    }
 }

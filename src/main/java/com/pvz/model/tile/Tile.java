@@ -1,6 +1,9 @@
 package com.pvz.model.tile;
 
 import com.pvz.model.base.GameObject;
+import com.pvz.system.resource.ResourceManager;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
 
 /**
  * Abstract class representing a single cell on the 5x9 lawn grid.
@@ -37,5 +40,20 @@ public abstract class Tile extends GameObject {
 
     public boolean canPlant() {
         return canPlant;
+    }
+
+    /**
+     * Draws a tile sprite stretched over this cell.
+     *
+     * @return true when the sprite exists and was drawn; false tells the caller to use
+     *         its geometric fallback
+     */
+    protected boolean renderSprite(GraphicsContext gc, String path) {
+        Image sprite = ResourceManager.getInstance().getImage(path);
+        if (sprite == null) {
+            return false;
+        }
+        gc.drawImage(sprite, x, y, width, height);
+        return true;
     }
 }

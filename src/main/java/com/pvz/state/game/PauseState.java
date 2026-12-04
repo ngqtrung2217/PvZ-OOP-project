@@ -1,6 +1,7 @@
 package com.pvz.state.game;
 
 import com.pvz.core.GameManager;
+import com.pvz.system.audio.MusicPlayer;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -21,7 +22,9 @@ public class PauseState implements GameState {
     }
 
     @Override
-    public void enter() {}
+    public void enter() {
+        MusicPlayer.getInstance().pause();
+    }
 
     @Override
     public void update(double deltaTime) {
@@ -51,7 +54,12 @@ public class PauseState implements GameState {
         gc.setFont(Font.font("Arial", FontWeight.NORMAL, 20));
         gc.setFill(Color.WHITE);
         gc.fillText("Press [P] to Resume", width / 2.0, height / 2.0 + 20);
-        gc.fillText("Press [ESC] to Return to Menu", width / 2.0, height / 2.0 + 60);
+        gc.fillText(isPractice() ? "Press [ESC] to Return to Editor"
+                : "Press [ESC] to Return to Menu", width / 2.0, height / 2.0 + 60);
+    }
+
+    private boolean isPractice() {
+        return previousPlayingState != null && previousPlayingState.isPractice();
     }
 
     @Override
@@ -62,7 +70,9 @@ public class PauseState implements GameState {
         if (event.getCode() == KeyCode.P) {
             GameManager.getInstance().changeState(previousPlayingState);
         } else if (event.getCode() == KeyCode.ESCAPE) {
-            GameManager.getInstance().changeState(new MenuState());
+            GameManager.getInstance().changeState(isPractice()
+                    ? previousPlayingState.getPracticeReturn()
+                    : new MenuState());
         }
     }
 

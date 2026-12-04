@@ -12,9 +12,12 @@ import com.pvz.io.RunRecord;
 import com.pvz.model.board.GameBoard;
 import com.pvz.model.tile.TileType;
 import com.pvz.state.game.GameState;
+import com.pvz.system.resource.ResourceManager;
 import com.pvz.state.game.MenuState;
 import com.pvz.state.game.PlayingState;
+import com.pvz.system.audio.MusicPlayer;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
@@ -154,6 +157,7 @@ public final class MapEditorView implements GameState {
     public void enter() {
         // Keeps every edit: this screen is re-entered after a play-test
         painting = false;
+        MusicPlayer.getInstance().playIfNotCurrent(MusicPlayer.BGM_MENU);
         controller.refreshRecords();
     }
 
@@ -404,6 +408,17 @@ public final class MapEditorView implements GameState {
             double x, double y) {
         double w = GameBoard.CELL_WIDTH;
         double h = GameBoard.CELL_HEIGHT;
+
+        Image sprite = ResourceManager.getInstance().getImage(tileSpritePath(type));
+        if (sprite != null) {
+            gc.drawImage(sprite, x, y, w, h);
+            if (!light && type != TileType.CRATER) {
+                gc.setFill(Color.rgb(0, 0, 0, 0.07));
+                gc.fillRect(x, y, w, h);
+            }
+            return;
+        }
+
         switch (type) {
             case GRASS -> {
                 gc.setFill(light ? Color.web("#66BB6A") : Color.web("#4CAF50"));
@@ -426,6 +441,15 @@ public final class MapEditorView implements GameState {
                 gc.fillOval(x + 22, y + 34, w - 44, h - 68);
             }
         }
+    }
+
+    /** Same files the game board uses, so the editor preview matches the lawn. */
+    static String tileSpritePath(TileType type) {
+        return switch (type) {
+            case GRASS -> "/assets/sprites/tiles/lawn_tile.png";
+            case WATER -> "/assets/sprites/tiles/water_tile.png";
+            case CRATER -> "/assets/sprites/tiles/crater_tile.png";
+        };
     }
 
     private static void renderButton(GraphicsContext gc, Button button) {

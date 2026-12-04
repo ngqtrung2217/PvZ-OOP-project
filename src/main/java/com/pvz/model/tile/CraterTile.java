@@ -7,6 +7,7 @@ import javafx.scene.paint.Color;
  * Crater tile left by explosions or environmental hazards; prevents planting.
  */
 public class CraterTile extends Tile {
+    public static final String SPRITE_PATH = "/assets/sprites/tiles/crater_tile.png";
 
     public CraterTile(int row, int col, double x, double y, double width, double height) {
         super(row, col, x, y, width, height, TileType.CRATER, false);
@@ -19,6 +20,9 @@ public class CraterTile extends Tile {
 
     @Override
     public void render(GraphicsContext gc) {
+        if (renderSprite(gc, SPRITE_PATH)) {
+            return;
+        }
         gc.setFill(Color.web("#5D4037"));
         gc.fillRect(x, y, width, height);
 

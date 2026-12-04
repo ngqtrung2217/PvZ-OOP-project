@@ -7,6 +7,7 @@ import com.pvz.system.event.BulletHitEvent;
 import com.pvz.system.event.CombatEventBus;
 import com.pvz.system.event.PlantEatenEvent;
 import com.pvz.system.event.SunCollectedEvent;
+import com.pvz.system.event.ZombieDeathEvent;
 import com.pvz.system.resource.ResourceManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,7 +53,7 @@ class SoundManagerTest {
     }
 
     @Test
-    @DisplayName("All 7 bundled WAV audio assets exist on classpath with valid PCM WAV size > 44 bytes")
+    @DisplayName("All 8 bundled WAV audio assets exist on classpath with valid PCM WAV size > 44 bytes")
     void testAllAudioAssetsExistAndAreValidWav() throws IOException {
         List<String> expectedAssets = List.of(
                 SoundManager.SFX_SHOOT,
@@ -60,6 +61,7 @@ class SoundManagerTest {
                 SoundManager.SFX_CHOMP,
                 SoundManager.SFX_BOOM,
                 SoundManager.SFX_SUN,
+                SoundManager.SFX_SPLASH,
                 MusicPlayer.BGM_MENU,
                 MusicPlayer.BGM_DAY_THEME
         );
@@ -114,6 +116,7 @@ class SoundManagerTest {
         assertDoesNotThrow(() -> soundManager.playChomp());
         assertDoesNotThrow(() -> soundManager.playBoom());
         assertDoesNotThrow(() -> soundManager.playSunCollected());
+        assertDoesNotThrow(() -> soundManager.playSplash());
         assertDoesNotThrow(() -> soundManager.playSfx("/assets/audio/sfx/missing.wav"));
         assertDoesNotThrow(() -> soundManager.playSfx(null));
 
@@ -122,16 +125,20 @@ class SoundManagerTest {
         assertEquals(1, eventBus.getListenerCount(BombExplosionEvent.class));
         assertEquals(1, eventBus.getListenerCount(PlantEatenEvent.class));
         assertEquals(1, eventBus.getListenerCount(SunCollectedEvent.class));
+        assertEquals(1, eventBus.getListenerCount(ZombieDeathEvent.class));
 
         assertDoesNotThrow(() -> eventBus.publish(new BulletHitEvent(null, null, 20, false, 100.0, 200.0)));
         assertDoesNotThrow(() -> eventBus.publish(new BombExplosionEvent(300.0, 200.0, 120.0, 1800)));
         assertDoesNotThrow(() -> eventBus.publish(new PlantEatenEvent(1, 3)));
         assertDoesNotThrow(() -> eventBus.publish(new SunCollectedEvent(25, 150.0, 180.0)));
+        assertDoesNotThrow(() -> eventBus.publish(
+                new ZombieDeathEvent(null, ZombieDeathEvent.DeathCause.DROWNED)));
 
         soundManager.unregisterListeners(eventBus);
         assertEquals(0, eventBus.getListenerCount(BulletHitEvent.class));
         assertEquals(0, eventBus.getListenerCount(BombExplosionEvent.class));
         assertEquals(0, eventBus.getListenerCount(PlantEatenEvent.class));
         assertEquals(0, eventBus.getListenerCount(SunCollectedEvent.class));
+        assertEquals(0, eventBus.getListenerCount(ZombieDeathEvent.class));
     }
 }
