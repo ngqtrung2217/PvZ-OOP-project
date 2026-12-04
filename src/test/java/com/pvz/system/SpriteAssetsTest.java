@@ -12,6 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.pvz.model.economy.Sun;
 import com.pvz.model.projectile.PeaProjectile;
 import com.pvz.model.projectile.SnowPeaProjectile;
 import com.pvz.model.tile.CraterTile;
@@ -64,6 +65,7 @@ class SpriteAssetsTest {
         paths.add(WaterTile.SPRITE_PATH);
         paths.add(CraterTile.SPRITE_PATH);
         paths.add(LawnMower.SPRITE_PATH);
+        paths.add(Sun.SPRITE_PATH);
         return List.copyOf(paths);
     }
 

@@ -545,12 +545,12 @@ src/
 │       │   ├── audio/
 │       │   │   ├── bgm/                                # `day_theme.wav`, `menu.wav`
 │       │   │   └── sfx/                                # `shoot.wav`, `splat.wav`, `chomp.wav`, `boom.wav`, `sun.wav`, `splash.wav`
-│       │   └── sprites/
-│       │       ├── plants/                             # idle sway / CherryBomb pulse
+│       │   └── sprites/                                # Christmas pixel-art reskin (CC0/CC-BY)
+│       │       ├── plants/                             # tree, elf, snowman, gingerbread, gift, ice floe
 │       │       ├── zombies/                            # `<ten>.png` + `<ten>_0/_1.png` cho walk cycle
-│       │       ├── projectiles/
+│       │       ├── projectiles/                        # gift box / snowball
 │       │       ├── tiles/                              # `lawn_tile.png`, `water_tile.png`, `crater_tile.png`
-│       │       └── ui/
+│       │       └── ui/                                 # sleigh mower, Christmas-star sun
 │       │
 │       ├── data/                                       # Data-Driven
 │       │   ├── plants_spec.json                        # HP, Damage, Cost, Cooldown
@@ -586,7 +586,7 @@ src/
 └── records.json     # Kỷ lục theo mã bố cục
 ```
 
-> **Trạng thái hiện tại:** toàn bộ package đã có code và test trên `main`; `mvn test` chạy 242 bài kiểm thử. Game có đủ Campaign + Custom, Map Editor, kỷ lục, tính điểm, âm thanh (BGM/SFX), sprite (fallback hình khối nếu thiếu ảnh) và animation (zombie walk cycle 2 frame, cây đung đưa, CherryBomb đập nhịp, Sun nhấp nháy).
+> **Trạng thái hiện tại:** toàn bộ package đã có code và test trên `main`; `mvn test` chạy 242 bài kiểm thử. Game có đủ Campaign + Custom, Map Editor, kỷ lục, tính điểm, âm thanh (BGM/SFX), bộ sprite **Christmas pixel-art** (fallback hình khối nếu thiếu ảnh), animation walk cycle 2 frame và tuyết rơi trong màn chơi.
 
 ---
 
@@ -619,7 +619,17 @@ src/
 7. **Không ghi file vào `resources/`:**
    - Map Custom và kỷ lục ghi vào `~/.pvz/` qua `UserDataPaths`.
 
-## 8. Quy tắc Git & Phối hợp
+## 8. Nguồn asset & giấy phép
+Bộ sprite hiện tại là **Christmas pixel-art reskin** làm từ asset có giấy phép dùng lại, không sử dụng file rip từ Plants vs. Zombies gốc:
+
+- **Christmas Village Asset Pack** — MurphysDad, CC0 (OpenGameArt).
+- **Holiday Expansion Set** — ZomBCool & jhanson9012, CC0 (OpenGameArt).
+- **Gingerbread Man** — AntumDeluge, CC-BY 3.0/4.0 (OpenGameArt).
+- Các sprite còn lại (tile tuyết/băng/hố, hiệu ứng) được dựng lại từ palette của các pack trên.
+
+Nếu triển khai ngoài phạm vi đồ án, giữ nguyên phần credit này và kiểm tra lại điều khoản của từng pack.
+
+## 9. Quy tắc Git & Phối hợp
 - **Quy ước đặt tên nhánh theo tính năng (Feature-based Branching):**
   - Tính năng mới: `feat/<ten-tinh-nang>` (ví dụ: `feat/board-grid`, `feat/peashooter-plant`, `feat/zombie-states`, `feat/random-spawn`, `feat/score-system`, `feat/map-editor`).
   - Sửa lỗi: `fix/<ten-loi>` (ví dụ: `fix/bullet-offset`, `fix/cooldown-timer`).

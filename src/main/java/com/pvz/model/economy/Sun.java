@@ -1,7 +1,9 @@
 package com.pvz.model.economy;
 
 import com.pvz.model.base.GameObject;
+import com.pvz.system.resource.ResourceManager;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
@@ -16,6 +18,7 @@ public class Sun extends GameObject {
     public static final double DEFAULT_SIZE = 44.0;
     public static final double DEFAULT_FALL_SPEED = 60.0;
     public static final double DEFAULT_LIFETIME = 10.0;
+    public static final String SPRITE_PATH = "/assets/sprites/ui/sun.png";
 
     private final int value;
     private final double targetY;
@@ -112,6 +115,19 @@ public class Sun extends GameObject {
         if (!isActive()) {
             return;
         }
+        Image sprite = ResourceManager.getInstance().getImage(SPRITE_PATH);
+        if (sprite != null) {
+            double halo = 4.0 + 1.5 * Math.sin(animationTime * 4.0);
+            gc.setFill(Color.web("#FFF59D", 0.45));
+            gc.fillOval(x - halo, y - halo, width + halo * 2.0, height + halo * 2.0);
+            gc.drawImage(sprite, x, y, width, height);
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.setFill(Color.web("#5D4037"));
+            gc.setFont(Font.font("Arial", FontWeight.BOLD, 12));
+            gc.fillText(String.valueOf(value), x + width / 2.0, y + height / 2.0 + 4);
+            return;
+        }
+
         // Outer glow, breathing slowly
         double halo = 3.0 + 1.5 * Math.sin(animationTime * 4.0);
         gc.setFill(Color.web("#FFF59D", 0.55));

@@ -349,9 +349,10 @@ public class PlayingState implements GameState {
         double width = gc.getCanvas().getWidth();
         double height = gc.getCanvas().getHeight();
 
-        // Clear canvas with lawn-surround background
-        gc.setFill(Color.web("#1E3A1E"));
+        // Snowy night behind the lawn
+        gc.setFill(Color.web("#0A1828"));
         gc.fillRect(0, 0, width, height);
+        renderSnow(gc, width, height);
 
         // Back to front: tiles, plants, mowers, zombies, projectiles, effects, sun, HUD
         gameBoard.render(gc);
@@ -368,6 +369,22 @@ public class PlayingState implements GameState {
             sun.render(gc);
         }
         hud.render(gc, this);
+    }
+
+    /** Deterministic snowfall; the clock freezes on pause because it comes from the run stats. */
+    private void renderSnow(GraphicsContext gc, double width, double height) {
+        double time = stats.getSurvivalSeconds();
+        gc.setFill(Color.web("#E6F0FA", 0.55));
+        for (int i = 0; i < 70; i++) {
+            double speed = 12.0 + (i % 7) * 5.0;
+            double x = (i * 137.0 + Math.sin(time * 0.6 + i) * 18.0) % width;
+            double y = (i * 89.0 + time * speed) % height;
+            if (x < 0) {
+                x += width;
+            }
+            double radius = 1.0 + (i % 3);
+            gc.fillOval(x, y, radius, radius);
+        }
     }
 
     /** "Wave n/N" for a campaign, "Turn n/N" or endless for a custom map. */
