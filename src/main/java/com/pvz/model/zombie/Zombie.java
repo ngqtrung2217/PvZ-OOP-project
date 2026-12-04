@@ -21,6 +21,9 @@ import java.util.Locale;
  * Managed by a Finite State Machine (FSM) via {@link ZombieState}.
  */
 public abstract class Zombie extends Entity {
+    /** Pixel-art zombies draw a 64 px square centred on the 50x90 hitbox. */
+    protected static final double SPRITE_SIZE = 64.0;
+
     protected int lane;
     protected double speed;
     protected int attackDamage;
@@ -248,17 +251,22 @@ public abstract class Zombie extends Entity {
         }
         usingSprite = sprite != null;
         if (sprite != null) {
-            double drawX = x;
-            double drawY = y;
+            double drawX = x + (width - SPRITE_SIZE) / 2.0;
+            double drawY = y + height - SPRITE_SIZE;
             String state = currentState != null ? currentState.getStateName() : "";
             if ("EATING".equals(state)) {
                 drawX -= 1.5 + Math.sin(animationTime * 10.0 + lane) * 1.5;
             } else if ("WALKING".equals(state) || "SWIMMING".equals(state)) {
                 drawY += Math.sin(animationTime * 8.0 + lane) * 1.0;
             }
-            gc.drawImage(sprite, drawX, drawY, width, height);
+            gc.drawImage(sprite, drawX, drawY, SPRITE_SIZE, SPRITE_SIZE);
         }
         return usingSprite;
+    }
+
+    /** Top of the visible art inside the hitbox, used to place the health bar. */
+    protected double spriteTop() {
+        return usingSprite ? height - SPRITE_SIZE : 0.0;
     }
 
     @Override
@@ -278,11 +286,11 @@ public abstract class Zombie extends Entity {
             gc.strokeRect(x, y, width, height);
         }
 
-        // Draw health bar above head
+        // Draw health bar above the visible sprite (pixel art leaves empty space above it)
         double barWidth = width;
         double barHeight = 6.0;
         double barX = x;
-        double barY = y - barHeight - 4.0;
+        double barY = y + spriteTop() - barHeight - 4.0;
 
         // Health bar background
         gc.setFill(Color.RED);
