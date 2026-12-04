@@ -93,6 +93,7 @@ public final class PlantGrid {
      */
     public List<Plant> update(double deltaTime) {
         for (Plant plant : new ArrayList<>(plants)) {
+            plant.advanceAnimation(deltaTime);
             plant.update(deltaTime);
         }
         List<Plant> dead = new ArrayList<>();

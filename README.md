@@ -546,8 +546,8 @@ src/
 │       │   │   ├── bgm/                                # `day_theme.wav`, `menu.wav`
 │       │   │   └── sfx/                                # `shoot.wav`, `splat.wav`, `chomp.wav`, `boom.wav`, `sun.wav`, `splash.wav`
 │       │   └── sprites/
-│       │       ├── plants/
-│       │       ├── zombies/
+│       │       ├── plants/                             # idle sway / CherryBomb pulse
+│       │       ├── zombies/                            # `<ten>.png` + `<ten>_0/_1.png` cho walk cycle
 │       │       ├── projectiles/
 │       │       ├── tiles/                              # `lawn_tile.png`, `water_tile.png`, `crater_tile.png`
 │       │       └── ui/
@@ -586,7 +586,7 @@ src/
 └── records.json     # Kỷ lục theo mã bố cục
 ```
 
-> **Trạng thái hiện tại:** toàn bộ package đã có code và test trên `main`; `mvn test` chạy 242 bài kiểm thử. Game có đủ Campaign + Custom, Map Editor, kỷ lục, tính điểm, âm thanh (BGM/SFX) và sprite (có fallback hình khối nếu thiếu ảnh).
+> **Trạng thái hiện tại:** toàn bộ package đã có code và test trên `main`; `mvn test` chạy 242 bài kiểm thử. Game có đủ Campaign + Custom, Map Editor, kỷ lục, tính điểm, âm thanh (BGM/SFX), sprite (fallback hình khối nếu thiếu ảnh) và animation (zombie walk cycle 2 frame, cây đung đưa, CherryBomb đập nhịp, Sun nhấp nháy).
 
 ---
 

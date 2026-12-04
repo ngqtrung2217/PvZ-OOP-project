@@ -45,6 +45,8 @@ public abstract class Zombie extends Entity {
     protected double slowTimer = 0.0;
     /** Set by the last render(): true when the sprite replaced the fallback body shapes. */
     protected boolean usingSprite;
+    /** Advances only while the game updates, so animations pause with the game. */
+    protected double animationTime;
 
     public Zombie(double x, double y, double width, double height, int maxHp,
                   double speed, int attackDamage, int lane, GameBoard board) {
@@ -163,6 +165,7 @@ public abstract class Zombie extends Entity {
                 slowMultiplier = 1.0;
             }
         }
+        animationTime += effectiveDelta;
         if (currentState != null) {
             currentState.update(this, effectiveDelta);
         }
@@ -213,17 +216,47 @@ public abstract class Zombie extends Entity {
         return "/assets/sprites/zombies/" + spriteName() + ".png";
     }
 
+    /** 0 or 1, cycling while walking/eating; still for drowning and death. */
+    protected int spriteFrame() {
+        if (currentState == null) {
+            return 0;
+        }
+        String state = currentState.getStateName();
+        double framesPerSecond = "EATING".equals(state) ? 6.0 : 4.0;
+        if ("WALKING".equals(state) || "SWIMMING".equals(state)
+                || "VAULTING".equals(state) || "EATING".equals(state)) {
+            return ((int) ((animationTime + lane * 0.17) * framesPerSecond)) % 2;
+        }
+        return 0;
+    }
+
+    protected String spriteFramePath() {
+        return "/assets/sprites/zombies/" + spriteName() + "_" + spriteFrame() + ".png";
+    }
+
     /**
-     * Draws the sprite over this zombie's hitbox.
+     * Draws the sprite over this zombie's hitbox. Walking frames alternate and bob a
+     * little; an eating zombie leans towards its target.
      *
      * @return true when a sprite was drawn; subclasses use {@link #usingSprite} to skip
      *         their geometric accessory
      */
     protected boolean renderSprite(GraphicsContext gc) {
-        Image sprite = ResourceManager.getInstance().getImage(spritePath());
+        Image sprite = ResourceManager.getInstance().getImage(spriteFramePath());
+        if (sprite == null) {
+            sprite = ResourceManager.getInstance().getImage(spritePath());
+        }
         usingSprite = sprite != null;
         if (sprite != null) {
-            gc.drawImage(sprite, x, y, width, height);
+            double drawX = x;
+            double drawY = y;
+            String state = currentState != null ? currentState.getStateName() : "";
+            if ("EATING".equals(state)) {
+                drawX -= 1.5 + Math.sin(animationTime * 10.0 + lane) * 1.5;
+            } else if ("WALKING".equals(state) || "SWIMMING".equals(state)) {
+                drawY += Math.sin(animationTime * 8.0 + lane) * 1.0;
+            }
+            gc.drawImage(sprite, drawX, drawY, width, height);
         }
         return usingSprite;
     }
