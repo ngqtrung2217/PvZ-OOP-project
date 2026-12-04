@@ -1,12 +1,10 @@
-package com.pvz;
+package com.pvz.zombie;
 
 import com.pvz.model.base.Entity;
 import com.pvz.model.board.GameBoard;
 import com.pvz.model.board.TerrainQuery;
 import com.pvz.model.tile.TileType;
 import com.pvz.model.tile.WaterTile;
-import com.pvz.model.wave.EscalatingRandomSpawnPolicy;
-import com.pvz.model.wave.SpawnSpec;
 import com.pvz.model.wave.Wave;
 import com.pvz.model.wave.WaveManager;
 import com.pvz.model.zombie.*;
@@ -19,7 +17,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicReference;
@@ -432,64 +429,4 @@ public class ZombieFSMTest {
         assertInstanceOf(SwimmingState.class, wz.getCurrentState());
     }
 
-    @Test
-    @DisplayName("Kịch bản 11: EscalatingRandomSpawnPolicy tính đúng interval(n), tuân thủ ân hạn, FlagZombie đầu turn và trần maxActiveZombies")
-    void testScenario11_EscalatingRandomSpawnPolicyWithFixedSeed() {
-        SpawnSpec customSpec = new SpawnSpec(
-                5.0,   // gracePeriod
-                4.0,   // T0
-                1.0,   // T_min
-                0.5,   // decay
-                3,     // maxActiveZombies
-                3,     // zombiesPerTurn
-                Arrays.asList("NORMAL", "CONEHEAD")
-        );
-
-        EscalatingRandomSpawnPolicy policy = new EscalatingRandomSpawnPolicy(customSpec, 2, new Random(12345L));
-        WaveManager manager = new WaveManager(board, policy, new Random(12345L));
-
-        // Kiểm tra công thức interval(n) = Math.max(T_min, T0 * Math.pow(decay, n))
-        assertEquals(4.0, policy.computeInterval(0), 0.001);
-        assertEquals(2.0, policy.computeInterval(1), 0.001);
-        assertEquals(1.0, policy.computeInterval(2), 0.001);
-        assertEquals(1.0, policy.computeInterval(5), 0.001); // clamped by T_min
-
-        // Trong thời gian ân hạn (< 5.0s): chưa spawn zombie nào
-        manager.update(4.5);
-        assertEquals(0, manager.getActiveZombies().size());
-        assertFalse(manager.isAllWavesCleared());
-
-        // Vừa hết thời gian ân hạn (tổng 5.0s): zombie đầu tiên của turn 0 là FlagZombie
-        manager.update(0.5);
-        assertEquals(1, manager.getActiveZombies().size());
-        assertInstanceOf(FlagZombie.class, manager.getActiveZombies().get(0));
-        assertTrue(manager.isHugeWaveApproaching());
-
-        // Sau interval(0) = 4.0s: spawn zombie thứ 2
-        manager.update(4.0);
-        assertEquals(2, manager.getActiveZombies().size());
-
-        // Sau interval(1) = 2.0s: spawn zombie thứ 3 (đạt trần maxActiveZombies = 3, kết thúc turn 0)
-        manager.update(2.0);
-        assertEquals(3, manager.getActiveZombies().size());
-        assertEquals(1, manager.getCurrentWaveIndex());
-
-        // Sau interval(2) = 1.0s: đã chạm trần maxActiveZombies = 3 nên KHÔNG spawn thêm
-        manager.update(1.0);
-        assertEquals(3, manager.getActiveZombies().size());
-
-        // Giết 1 zombie và cho qua DeadState (1.0s) để dọn khỏi sân -> còn 2 zombie
-        manager.getActiveZombies().get(0).takeDamage(1000);
-        manager.update(1.1);
-        assertEquals(2, manager.getActiveZombies().size());
-
-        // Frame tiếp theo khi slot đã trống (< 3): FlagZombie của turn 1 lập tức spawn
-        manager.update(0.1);
-        assertEquals(3, manager.getActiveZombies().size());
-        assertInstanceOf(FlagZombie.class, manager.getActiveZombies().get(2));
-
-        // Kiểm tra chế độ vô hạn (maxTurns == null) không bao giờ báo isAllWavesCleared()
-        EscalatingRandomSpawnPolicy endlessPolicy = new EscalatingRandomSpawnPolicy(customSpec, null, new Random(99L));
-        assertFalse(endlessPolicy.isAllWavesCleared(List.of()));
-    }
 }

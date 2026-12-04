@@ -33,6 +33,11 @@ public interface SpawnPolicy {
 
     boolean isHugeWaveApproaching();
 
+    /** Text for the banner under the lawn, or null when no banner should show. */
+    default String getBannerText() {
+        return null;
+    }
+
     boolean isAllWavesCleared(List<Zombie> activeZombies);
 
     double getProgressRatio(List<Zombie> activeZombies);

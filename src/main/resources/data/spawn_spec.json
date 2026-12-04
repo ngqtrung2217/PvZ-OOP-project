@@ -1,15 +1,15 @@
 {
   "gracePeriod": 5.0,
+  "turnDuration": 30.0,
   "T0": 6.0,
   "T_min": 1.2,
   "decay": 0.92,
-  "maxActiveZombies": 20,
-  "zombiesPerTurn": 8,
-  "spawnPool": [
-    "NORMAL",
-    "CONEHEAD",
-    "BUCKETHEAD",
-    "POLE_VAULTING",
-    "WATER"
+  "maxAliveZombies": 20,
+  "turnWeights": [
+    { "NORMAL": 10.0, "CONEHEAD": 0.5 },
+    { "NORMAL": 8.0, "CONEHEAD": 2.0, "WATER": 1.0 },
+    { "NORMAL": 6.0, "CONEHEAD": 2.0, "WATER": 1.0, "POLE_VAULTING": 1.0 },
+    { "NORMAL": 4.0, "CONEHEAD": 2.0, "WATER": 1.0, "POLE_VAULTING": 1.5, "BUCKETHEAD": 0.5 },
+    { "NORMAL": 3.0, "CONEHEAD": 2.0, "WATER": 1.5, "POLE_VAULTING": 1.5, "BUCKETHEAD": 1.0 }
   ]
 }

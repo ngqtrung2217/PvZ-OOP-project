@@ -82,10 +82,11 @@ public final class HUDView {
                 + PlayingState.formatTime(playing.getSurvivalTime())
                 + "   ·   Điểm: " + playing.currentScore(), centerX, INFO_Y + 24);
 
-        if (playing.getWaveManager().isHugeWaveApproaching()) {
-            gc.setFill(Color.web("#F87171"));
-            gc.setFont(Font.font("Arial", FontWeight.BOLD, 16));
-            gc.fillText("Đợt lớn!", centerX, INFO_Y + 48);
+        String banner = playing.getWaveManager().getBannerText();
+        if (banner != null) {
+            gc.setFill(Color.web("#FDE68A"));
+            gc.setFont(Font.font("Arial", FontWeight.BOLD, 18));
+            gc.fillText(banner, centerX, INFO_Y + 48);
         }
     }
 

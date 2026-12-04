@@ -9,27 +9,40 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Custom/Survival spawn strategy with escalating spawn frequency.
+ * Custom/Survival spawn strategy with time-based turns and escalating frequency.
  * <p>
- * After an initial {@code gracePeriod}, spawns zombies continuously without waiting
- * for earlier waves to die out. The delay after the n-th spawn follows:
- * {@code interval(n) = Math.max(T_min, T0 * Math.pow(decay, n))}.
+ * After the initial {@code gracePeriod}, each turn lasts {@code turnDuration} seconds and
+ * is led by one {@code FLAG} zombie. Regular spawns keep running without waiting for
+ * earlier zombies to die; the n-th regular spawn waits
+ * {@code interval(n) = max(T_min, T0 * decay^n)}. The zombie type comes from
+ * {@link SpawnSpec#pickZombieType(int, Random)}, whose weight table changes per turn, and
+ * the board never holds more than {@code maxAliveZombies} at once.
  * <p>
- * Respects {@code maxActiveZombies}, leads each turn with a {@code FLAG} zombie,
- * and supports both finite ({@code maxTurns != null}) and endless ({@code maxTurns == null}) modes.
+ * Supports finite ({@code maxTurns != null}) and endless ({@code maxTurns == null}) maps.
  */
 public class EscalatingRandomSpawnPolicy implements SpawnPolicy {
+    /** Seconds the "Turn n" banner stays on screen after a turn starts. */
+    public static final double TURN_BANNER_SECONDS = 2.0;
+
     private final SpawnSpec spec;
     private final Integer maxTurns;
     private final Random random;
 
+    /** Total time seen by this policy, including the grace period. */
     private double totalElapsedTime;
     private double graceRemaining;
+    /** Time left until the next regular spawn. */
     private double timeUntilNextSpawn;
+    /** Regular spawns so far; feeds interval(n). */
     private int totalSpawnCount;
+    /** Turns fully completed (0 means turn 1 is active). */
     private int currentTurnIndex;
-    private int spawnedInCurrentTurn;
-    private boolean hugeWaveFlag;
+    /** Time spent in the active turn, after the grace period. */
+    private double turnElapsed;
+    private boolean turnStarted;
+    /** A turn's FlagZombie has not been placed yet (waiting for a free slot). */
+    private boolean flagPending;
+    private double bannerRemaining;
 
     public EscalatingRandomSpawnPolicy(Random random) {
         this(SpawnSpec.load(), null, random);
@@ -48,15 +61,17 @@ public class EscalatingRandomSpawnPolicy implements SpawnPolicy {
         this.random = random != null ? random : new Random();
         this.totalElapsedTime = 0.0;
         this.graceRemaining = Math.max(0.0, this.spec.getGracePeriod());
-        this.timeUntilNextSpawn = 0.0;
+        this.timeUntilNextSpawn = computeInterval(0);
         this.totalSpawnCount = 0;
         this.currentTurnIndex = 0;
-        this.spawnedInCurrentTurn = 0;
-        this.hugeWaveFlag = false;
+        this.turnElapsed = 0.0;
+        this.turnStarted = false;
+        this.flagPending = false;
+        this.bannerRemaining = 0.0;
     }
 
     /**
-     * Computes the spawn interval after the n-th spawn:
+     * Computes the interval after the n-th regular spawn:
      * {@code Math.max(T_min, T0 * Math.pow(decay, n))}.
      */
     public double computeInterval(int n) {
@@ -64,16 +79,14 @@ public class EscalatingRandomSpawnPolicy implements SpawnPolicy {
     }
 
     @Override
-    public List<Zombie> update(double deltaTime, GameBoard board, List<Zombie> activeZombies, ZombieFactory factory) {
+    public List<Zombie> update(double deltaTime, GameBoard board, List<Zombie> activeZombies,
+                               ZombieFactory factory) {
         List<Zombie> spawned = new ArrayList<>();
-        if (deltaTime <= 0.0) {
+        if (deltaTime <= 0.0 || factory == null) {
             return spawned;
         }
         totalElapsedTime += deltaTime;
-
-        if (maxTurns != null && currentTurnIndex >= maxTurns) {
-            return spawned;
-        }
+        bannerRemaining = Math.max(0.0, bannerRemaining - deltaTime);
 
         double effectiveDelta = deltaTime;
         if (graceRemaining > 0.0) {
@@ -85,38 +98,58 @@ public class EscalatingRandomSpawnPolicy implements SpawnPolicy {
             graceRemaining = 0.0;
         }
 
-        timeUntilNextSpawn -= effectiveDelta;
+        if (!turnStarted) {
+            turnStarted = true;
+            flagPending = true;
+            bannerRemaining = TURN_BANNER_SECONDS;
+        }
 
-        int currentActive = activeZombies != null ? activeZombies.size() : 0;
-        while (timeUntilNextSpawn <= 0.0) {
+        // Turns advance on wall-clock play time, not on how many zombies spawned.
+        turnElapsed += effectiveDelta;
+        double turnDuration = spec.getTurnDuration();
+        while (turnElapsed >= turnDuration) {
+            turnElapsed -= turnDuration;
+            currentTurnIndex++;
             if (maxTurns != null && currentTurnIndex >= maxTurns) {
+                flagPending = false;
+            } else {
+                flagPending = true;
+                bannerRemaining = TURN_BANNER_SECONDS;
+            }
+        }
+
+        if (maxTurns != null && currentTurnIndex >= maxTurns) {
+            return spawned;
+        }
+
+        int capacity = spec.getMaxAliveZombies()
+                - (activeZombies != null ? activeZombies.size() : 0)
+                - spawned.size();
+
+        // The flag leads the turn; if the board is full it waits for the next free slot.
+        if (flagPending && capacity > 0) {
+            spawned.add(factory.create("FLAG", random.nextInt(GameBoard.ROWS), board));
+            flagPending = false;
+            capacity--;
+            bannerRemaining = TURN_BANNER_SECONDS;
+        }
+
+        timeUntilNextSpawn -= effectiveDelta;
+        while (timeUntilNextSpawn <= 0.0) {
+            if (flagPending) {
+                // Never let a regular zombie overtake the turn's flag.
+                timeUntilNextSpawn = 0.0;
                 break;
             }
-            if (currentActive + spawned.size() >= spec.getMaxActiveZombies()) {
-                // Cap reached: hold timer at 0 so the next slot opens immediately on death
+            if (capacity <= 0) {
+                // Cap reached: open the next slot as soon as a zombie leaves.
                 timeUntilNextSpawn = 0.0;
                 break;
             }
 
-            String type;
-            if (spawnedInCurrentTurn == 0) {
-                type = "FLAG";
-                hugeWaveFlag = true;
-            } else {
-                List<String> pool = spec.getSpawnPool();
-                type = pool.get(random.nextInt(pool.size()));
-                hugeWaveFlag = false;
-            }
-
-            int lane = random.nextInt(GameBoard.ROWS);
-            Zombie zombie = factory.create(type, lane, board);
-            spawned.add(zombie);
-
-            spawnedInCurrentTurn++;
-            if (spawnedInCurrentTurn >= spec.getZombiesPerTurn()) {
-                currentTurnIndex++;
-                spawnedInCurrentTurn = 0;
-            }
+            String type = spec.pickZombieType(currentTurnIndex, random);
+            spawned.add(factory.create(type, random.nextInt(GameBoard.ROWS), board));
+            capacity--;
 
             timeUntilNextSpawn += computeInterval(totalSpawnCount);
             totalSpawnCount++;
@@ -137,7 +170,18 @@ public class EscalatingRandomSpawnPolicy implements SpawnPolicy {
 
     @Override
     public boolean isHugeWaveApproaching() {
-        return hugeWaveFlag;
+        return bannerRemaining > 0.0;
+    }
+
+    @Override
+    public String getBannerText() {
+        if (bannerRemaining <= 0.0) {
+            return null;
+        }
+        if (maxTurns != null && currentTurnIndex >= maxTurns) {
+            return null;
+        }
+        return "Turn " + (currentTurnIndex + 1);
     }
 
     @Override
@@ -178,5 +222,14 @@ public class EscalatingRandomSpawnPolicy implements SpawnPolicy {
 
     public double getGraceRemaining() {
         return graceRemaining;
+    }
+
+    /** Time spent in the active turn, after the grace period. */
+    public double getTurnElapsed() {
+        return turnElapsed;
+    }
+
+    public double getBannerRemaining() {
+        return bannerRemaining;
     }
 }
