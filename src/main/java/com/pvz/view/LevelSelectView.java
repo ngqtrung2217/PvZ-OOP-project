@@ -1,6 +1,7 @@
 package com.pvz.view;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,9 +41,17 @@ public final class LevelSelectView implements GameState {
     private int selected;
     private int firstVisible;
     private String notice;
+    /** Set on the first DELETE; a second DELETE removes the map. */
+    private Entry pendingDelete;
 
-    /** One row: a map and the text describing it. */
-    record Entry(GameMap map, String tag, String detail) {
+    /**
+     * One row: a map, its description, and — for custom maps — the file it was loaded from.
+     * Campaign maps have a null file and cannot be deleted.
+     */
+    record Entry(GameMap map, String tag, String detail, Path file) {
+        boolean custom() {
+            return file != null;
+        }
     }
 
     public LevelSelectView(LevelDataLoader loader) {
@@ -57,12 +66,13 @@ public final class LevelSelectView implements GameState {
         MusicPlayer.getInstance().playIfNotCurrent(MusicPlayer.BGM_MENU);
         entries.clear();
         notice = null;
+        pendingDelete = null;
         selected = 0;
         firstVisible = 0;
 
         try {
             for (GameMap level : loader.loadCampaignLevels()) {
-                entries.add(new Entry(level, "Campaign", describe(level)));
+                entries.add(new Entry(level, "Campaign", describe(level), null));
             }
         } catch (IllegalStateException e) {
             notice = "Không nạp được màn Campaign: " + e.getMessage();
@@ -71,7 +81,7 @@ public final class LevelSelectView implements GameState {
         try {
             LevelDataLoader.CustomMaps custom = loader.loadCustomMaps();
             for (LevelDataLoader.SavedMap saved : custom.maps()) {
-                entries.add(new Entry(saved.map(), "Tự tạo", describe(saved.map())));
+                entries.add(new Entry(saved.map(), "Tự tạo", describe(saved.map()), saved.file()));
             }
             if (!custom.unreadable().isEmpty() && notice == null) {
                 notice = custom.unreadable().size() + " file map bị hỏng nên đã bỏ qua";
@@ -127,12 +137,19 @@ public final class LevelSelectView implements GameState {
             gc.setFill(Color.web("#94A3B8"));
             gc.fillText("Chưa có map tự tạo nào", width / 2.0, rowTop(last) + 30);
         }
-        if (notice != null) {
+        if (pendingDelete != null) {
+            gc.setFill(Color.web("#FCA5A5"));
+            gc.fillText("Nhấn DELETE lần nữa để xóa \""
+                    + displayName(pendingDelete.map()) + "\"   ·   [ESC] Hủy", width / 2.0, height - 90);
+        } else if (notice != null) {
             gc.setFill(Color.web("#FBBF24"));
             gc.fillText(notice, width / 2.0, height - 90);
         }
         gc.setFill(Color.web("#CBD5E1"));
-        gc.fillText("[↑][↓] Chọn   [ENTER] Chơi   [ESC] Về menu   [M] Tắt tiếng",
+        Entry selectedEntry = selectedEntry();
+        String deleteHint = selectedEntry != null && selectedEntry.custom() ? "[DELETE] Xóa map   ·   " : "";
+        gc.fillText(deleteHint
+                        + "[↑][↓] Chọn   [ENTER] Chơi   [ESC] Về menu   [M] Tắt tiếng",
                 width / 2.0, height - 50);
     }
 
@@ -149,8 +166,7 @@ public final class LevelSelectView implements GameState {
 
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 18));
         gc.setFill(Color.WHITE);
-        String name = entry.map().getName().isBlank() ? "(chưa đặt tên)" : entry.map().getName();
-        gc.fillText(name, x + 120, y + 26);
+        gc.fillText(displayName(entry.map()), x + 120, y + 26);
 
         gc.setTextAlign(TextAlignment.RIGHT);
         gc.setFont(Font.font("Arial", FontWeight.NORMAL, 15));
@@ -160,6 +176,54 @@ public final class LevelSelectView implements GameState {
 
     private double rowTop(int index) {
         return LIST_TOP + (index - firstVisible) * ROW_HEIGHT;
+    }
+
+    private static String displayName(GameMap map) {
+        String name = map.getName();
+        return name == null || name.isBlank() ? "(chưa đặt tên)" : name;
+    }
+
+    private Entry selectedEntry() {
+        return selected >= 0 && selected < entries.size() ? entries.get(selected) : null;
+    }
+
+    /** First DELETE asks for confirmation; the second removes the file and the row. */
+    private void requestDelete() {
+        Entry entry = selectedEntry();
+        if (entry == null) {
+            return;
+        }
+        if (!entry.custom()) {
+            pendingDelete = null;
+            notice = "Màn Campaign không thể xóa";
+            return;
+        }
+        if (pendingDelete == entry) {
+            delete(entry);
+        } else {
+            pendingDelete = entry;
+            notice = null;
+            SoundManager.getInstance().playClick();
+        }
+    }
+
+    private void delete(Entry entry) {
+        try {
+            loader.deleteCustomMap(entry.file());
+            entries.remove(entry);
+            pendingDelete = null;
+            notice = "Đã xóa \"" + displayName(entry.map()) + "\"";
+            if (entries.isEmpty()) {
+                selected = 0;
+                firstVisible = 0;
+            } else {
+                select(Math.min(selected, entries.size() - 1));
+            }
+            SoundManager.getInstance().playClick();
+        } catch (IOException e) {
+            pendingDelete = null;
+            notice = "Không xóa được map: " + e.getMessage();
+        }
     }
 
     @Override
@@ -192,12 +256,19 @@ public final class LevelSelectView implements GameState {
             select(selected - 1);
         } else if (code == KeyCode.DOWN) {
             select(selected + 1);
+        } else if (code == KeyCode.DELETE) {
+            requestDelete();
         } else if (code == KeyCode.ENTER || code == KeyCode.SPACE) {
             playSelected();
         } else if (code == KeyCode.M) {
             SoundManager.getInstance().toggleMuted();
         } else if (code == KeyCode.ESCAPE) {
-            GameManager.getInstance().changeState(new MenuState());
+            if (pendingDelete != null) {
+                pendingDelete = null;
+                notice = "Đã hủy xóa";
+            } else {
+                GameManager.getInstance().changeState(new MenuState());
+            }
         }
     }
 
@@ -206,6 +277,7 @@ public final class LevelSelectView implements GameState {
         if (entries.isEmpty()) {
             return;
         }
+        pendingDelete = null;
         selected = Math.max(0, Math.min(entries.size() - 1, index));
         if (selected < firstVisible) {
             firstVisible = selected;

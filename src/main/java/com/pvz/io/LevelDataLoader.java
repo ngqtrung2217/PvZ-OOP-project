@@ -3,6 +3,7 @@ package com.pvz.io;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -77,6 +78,19 @@ public final class LevelDataLoader {
             }
         }
         return new CustomMaps(maps, unreadable);
+    }
+
+    /**
+     * Deletes one saved custom map.
+     *
+     * @throws IllegalArgumentException if the path is null
+     * @throws IOException              if the file exists but cannot be removed
+     */
+    public void deleteCustomMap(Path file) throws IOException {
+        if (file == null) {
+            throw new IllegalArgumentException("Map file cannot be null");
+        }
+        Files.deleteIfExists(file);
     }
 
     /** A custom map and the file it came from, so the editor can open and overwrite it. */

@@ -239,7 +239,7 @@ Mọi hệ số nằm trong `resources/data/score_spec.json` để nhóm cân b�
   - `UserDataPaths`: đường dẫn thư mục dữ liệu người dùng `~/.pvz/`.
   - **Giao diện:**
     - `MapEditorView` & `MapEditorController`: palette địa hình, vẽ bằng click hoặc kéo, mẫu nhanh, ô tên map, Sun khởi đầu, checkbox cây, số turn + "Vô hạn", nút **Mở**, **Lưu**, **Chơi thử**, thống kê (số ô nước, số ô hố, hệ số điểm), khung cảnh báo, khung **"Kỷ lục bố cục này"** (top 3).
-    - `LevelSelectView`: chọn màn Campaign hoặc map Custom đã lưu.
+    - `LevelSelectView`: chọn màn Campaign hoặc map Custom đã lưu; phím **DELETE** xóa map tự tạo (xác nhận 2 lần).
     - `ResultView`: màn kết thúc hiển thị chỉ số, điểm, dòng "Kỷ lục mới! Hạng n" và bảng top 10.
 - **Kiến thức kỹ thuật chi tiết cần học:**
   1. **Builder (GoF):** tách quá trình dựng cấu hình map, method chaining (`return this;`).
@@ -588,7 +588,7 @@ src/
 
 ### Build & đóng gói
 ```bash
-./mvnw test                 # chạy 243 bài kiểm thử
+./mvnw test                 # chạy 246 bài kiểm thử
 ./mvnw javafx:run           # chạy trực tiếp từ source
 ./scripts/package.sh        # đóng gói bản Linux x86_64
 ```
@@ -599,7 +599,7 @@ tar -xzf target/PvZ-Christmas-linux-x86_64.tar.gz -C /tmp
 /tmp/PvZ-Christmas/bin/PvZ-Christmas
 ```
 
-> **Trạng thái hiện tại:** toàn bộ package đã có code và test trên `main`; `mvn test` chạy 243 bài kiểm thử, CI chạy tự động trên GitHub Actions. Game có đủ Campaign + Custom, Map Editor, kỷ lục, tính điểm, âm thanh (BGM/SFX/gió nền, phím **M** tắt tiếng), bộ sprite **Christmas pixel-art** (fallback hình khối nếu thiếu ảnh), animation walk cycle 2 frame và tuyết rơi trên menu lẫn màn chơi.
+> **Trạng thái hiện tại:** toàn bộ package đã có code và test trên `main`; `mvn test` chạy 246 bài kiểm thử, CI chạy tự động trên GitHub Actions. Game có đủ Campaign + Custom, Map Editor, xóa map tự tạo bằng **DELETE**, kỷ lục, tính điểm, âm thanh (BGM/SFX/gió nền, phím **M** tắt tiếng), bộ sprite **Christmas pixel-art** (fallback hình khối nếu thiếu ảnh), animation walk cycle 2 frame và tuyết rơi trên menu lẫn màn chơi.
 
 ---
 
