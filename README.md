@@ -639,6 +639,7 @@ Bộ sprite hiện tại là **Christmas pixel-art reskin** làm từ asset có 
 - **Holiday Expansion Set** — ZomBCool & jhanson9012, CC0 (OpenGameArt).
 - **Gingerbread Man** — AntumDeluge, CC-BY 3.0/4.0 (OpenGameArt).
 - Các sprite còn lại (tile tuyết/băng/hố, hiệu ứng) được dựng lại từ palette của các pack trên.
+- Quy ước hướng: cây, đạn và xe cắt cỏ quay sang phải; toàn bộ zombie (kể cả Santa và tuần lộc) quay sang trái.
 - Toàn bộ file `.wav` (nhạc nền và hiệu ứng) được tổng hợp trong dự án, không lấy từ bên ngoài.
 
 Nếu triển khai ngoài phạm vi đồ án, giữ nguyên phần credit này và kiểm tra lại điều khoản của từng pack.
