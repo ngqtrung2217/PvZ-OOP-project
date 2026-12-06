@@ -1,6 +1,7 @@
 package com.pvz.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -143,6 +144,55 @@ class LevelSelectViewTest {
 
         assertEquals(4, view.getEntries().size());
         assertEquals("1 file map bị hỏng nên đã bỏ qua", view.getNotice());
+    }
+
+    @Test
+    @DisplayName("DELETE asks once, then removes a custom map from disk and the list")
+    void testDeleteCustomMap() throws Exception {
+        saveCustom("Xoa thu", 100);
+        Path file = paths.mapFile("Xoa thu");
+        LevelSelectView view = open();
+        for (int i = 0; i < 3; i++) {
+            view.handleKeyPressed(key(KeyCode.DOWN));
+        }
+
+        view.handleKeyPressed(key(KeyCode.DELETE));
+        assertTrue(Files.exists(file), "first DELETE only asks for confirmation");
+        assertEquals(4, view.getEntries().size());
+
+        view.handleKeyPressed(key(KeyCode.DELETE));
+        assertFalse(Files.exists(file));
+        assertEquals(3, view.getEntries().size());
+        assertTrue(view.getNotice().contains("Đã xóa"));
+    }
+
+    @Test
+    @DisplayName("DELETE on a campaign level is rejected")
+    void testDeleteCampaignRejected() {
+        LevelSelectView view = open();
+
+        view.handleKeyPressed(key(KeyCode.DELETE));
+
+        assertEquals(3, view.getEntries().size());
+        assertEquals("Màn Campaign không thể xóa", view.getNotice());
+    }
+
+    @Test
+    @DisplayName("ESC cancels a pending map deletion")
+    void testEscapeCancelsDelete() throws Exception {
+        saveCustom("Giu lai", 100);
+        Path file = paths.mapFile("Giu lai");
+        LevelSelectView view = open();
+        for (int i = 0; i < 3; i++) {
+            view.handleKeyPressed(key(KeyCode.DOWN));
+        }
+        view.handleKeyPressed(key(KeyCode.DELETE));
+
+        view.handleKeyPressed(key(KeyCode.ESCAPE));
+
+        assertTrue(Files.exists(file));
+        assertSame(view, manager.getCurrentState());
+        assertEquals("Đã hủy xóa", view.getNotice());
     }
 
     @Test
