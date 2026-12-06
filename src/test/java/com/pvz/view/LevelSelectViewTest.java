@@ -167,6 +167,28 @@ class LevelSelectViewTest {
     }
 
     @Test
+    @DisplayName("The on-screen XÓA MAP button deletes a custom map after confirmation")
+    void testDeleteButton() throws Exception {
+        saveCustom("Nut xoa", 100);
+        Path file = paths.mapFile("Nut xoa");
+        LevelSelectView view = open();
+        for (int i = 0; i < 3; i++) {
+            view.handleKeyPressed(key(KeyCode.DOWN));
+        }
+        double x = (GameCanvas.DEFAULT_WIDTH - LevelSelectView.ROW_WIDTH) / 2.0
+                + LevelSelectView.ROW_WIDTH + LevelSelectView.DELETE_BUTTON_GAP + 20;
+        double y = LevelSelectView.LIST_TOP + 3 * LevelSelectView.ROW_HEIGHT + 10;
+        assertTrue(view.isOnDeleteButton(x, y));
+
+        view.handleMouseClick(click(x, y));
+        assertTrue(Files.exists(file), "first click asks for confirmation");
+
+        view.handleMouseClick(click(x, y));
+        assertFalse(Files.exists(file));
+        assertEquals(3, view.getEntries().size());
+    }
+
+    @Test
     @DisplayName("DELETE on a campaign level is rejected")
     void testDeleteCampaignRejected() {
         LevelSelectView view = open();
