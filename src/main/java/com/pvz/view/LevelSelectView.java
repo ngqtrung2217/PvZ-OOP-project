@@ -32,6 +32,9 @@ public final class LevelSelectView implements GameState {
     static final double LIST_TOP = 150.0;
     static final double ROW_HEIGHT = 48.0;
     static final double ROW_WIDTH = 620.0;
+    static final double DELETE_BUTTON_WIDTH = 140.0;
+    static final double DELETE_BUTTON_HEIGHT = 40.0;
+    static final double DELETE_BUTTON_GAP = 15.0;
     static final int VISIBLE_ROWS = 10;
 
     private final LevelDataLoader loader;
@@ -137,6 +140,19 @@ public final class LevelSelectView implements GameState {
             gc.setFill(Color.web("#94A3B8"));
             gc.fillText("Chưa có map tự tạo nào", width / 2.0, rowTop(last) + 30);
         }
+        if (deleteButtonVisible()) {
+            double bx = deleteButtonX(width);
+            double by = deleteButtonY();
+            gc.setFill(pendingDelete != null ? Color.web("#7F1D1D") : Color.web("#B91C1C"));
+            gc.fillRoundRect(bx, by, DELETE_BUTTON_WIDTH, DELETE_BUTTON_HEIGHT, 10, 10);
+            gc.setStroke(Color.web("#FCA5A5"));
+            gc.setLineWidth(2.0);
+            gc.strokeRoundRect(bx, by, DELETE_BUTTON_WIDTH, DELETE_BUTTON_HEIGHT, 10, 10);
+            gc.setFill(Color.WHITE);
+            gc.setFont(Font.font("Arial", FontWeight.BOLD, 16));
+            gc.fillText(pendingDelete != null ? "XÁC NHẬN" : "XÓA MAP",
+                    bx + DELETE_BUTTON_WIDTH / 2.0, by + 26);
+        }
         if (pendingDelete != null) {
             gc.setFill(Color.web("#FCA5A5"));
             gc.fillText("Nhấn DELETE lần nữa để xóa \""
@@ -147,7 +163,8 @@ public final class LevelSelectView implements GameState {
         }
         gc.setFill(Color.web("#CBD5E1"));
         Entry selectedEntry = selectedEntry();
-        String deleteHint = selectedEntry != null && selectedEntry.custom() ? "[DELETE] Xóa map   ·   " : "";
+        String deleteHint = selectedEntry != null && selectedEntry.custom()
+                ? "[DELETE] hoặc nút XÓA   ·   " : "";
         gc.fillText(deleteHint
                         + "[↑][↓] Chọn   [ENTER] Chơi   [ESC] Về menu   [M] Tắt tiếng",
                 width / 2.0, height - 50);
@@ -185,6 +202,29 @@ public final class LevelSelectView implements GameState {
 
     private Entry selectedEntry() {
         return selected >= 0 && selected < entries.size() ? entries.get(selected) : null;
+    }
+
+    private boolean deleteButtonVisible() {
+        Entry entry = selectedEntry();
+        return entry != null && entry.custom();
+    }
+
+    private static double deleteButtonX(double canvasWidth) {
+        return (canvasWidth - ROW_WIDTH) / 2.0 + ROW_WIDTH + DELETE_BUTTON_GAP;
+    }
+
+    private double deleteButtonY() {
+        return rowTop(selected) + 4.0;
+    }
+
+    boolean isOnDeleteButton(double x, double y) {
+        if (!deleteButtonVisible()) {
+            return false;
+        }
+        double bx = deleteButtonX(GameCanvas.DEFAULT_WIDTH);
+        double by = deleteButtonY();
+        return x >= bx && x <= bx + DELETE_BUTTON_WIDTH
+                && y >= by && y <= by + DELETE_BUTTON_HEIGHT;
     }
 
     /** First DELETE asks for confirmation; the second removes the file and the row. */
@@ -228,6 +268,10 @@ public final class LevelSelectView implements GameState {
 
     @Override
     public void handleMouseClick(MouseEvent event) {
+        if (isOnDeleteButton(event.getX(), event.getY())) {
+            requestDelete();
+            return;
+        }
         int index = rowAt(event.getX(), event.getY(), GameCanvas.DEFAULT_WIDTH);
         if (index >= 0) {
             selected = index;
