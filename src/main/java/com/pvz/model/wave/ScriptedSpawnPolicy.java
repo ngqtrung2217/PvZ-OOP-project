@@ -96,6 +96,7 @@ public class ScriptedSpawnPolicy implements SpawnPolicy {
         return waveElapsedTime;
     }
 
+    @Override
     public List<Wave> getWaves() {
         return Collections.unmodifiableList(waves);
     }

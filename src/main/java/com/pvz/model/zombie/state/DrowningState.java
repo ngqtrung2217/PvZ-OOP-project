@@ -7,7 +7,7 @@ import com.pvz.system.event.ZombieDeathEvent;
 /**
  * State entered when a non-swimming zombie steps into a WATER tile.
  * Halts horizontal movement, counts down the drowning duration, marks the zombie
- * as drowned, publishes {@link ZombieDeathEvent.DeathCause#DROWNED}, and transitions to DeadState.
+ * as drowned, publishes {@link ZombieDeathEvent.DeathCause#DROWNED}, and dies.
  */
 public class DrowningState implements ZombieState {
     public static final double DEFAULT_DROWN_DURATION = 1.0;
@@ -19,27 +19,22 @@ public class DrowningState implements ZombieState {
     public void enter(Zombie zombie) {
         drownTimer = DEFAULT_DROWN_DURATION;
         eventPublished = false;
-        zombie.setCurrentTarget(null);
-        zombie.setCurrentCellTarget(null);
+        zombie.clearTarget();
+        zombie.clearCellTarget();
     }
 
     @Override
     public void update(Zombie zombie, double deltaTime) {
         drownTimer -= deltaTime;
         if (drownTimer <= 0.0) {
-            zombie.setDrowned(true);
+            zombie.markDrowned();
             if (!eventPublished && zombie.isAlive()) {
                 eventPublished = true;
                 CombatEventBus.getInstance().publish(
                         new ZombieDeathEvent(zombie, ZombieDeathEvent.DeathCause.DROWNED)
                 );
             }
-            if (zombie.isAlive()) {
-                zombie.takeDamage(Integer.MAX_VALUE);
-            }
-            if (!(zombie.getCurrentState() instanceof DeadState)) {
-                zombie.changeState(new DeadState());
-            }
+            zombie.kill();
         }
     }
 
@@ -51,6 +46,11 @@ public class DrowningState implements ZombieState {
     @Override
     public String getStateName() {
         return "DROWNING";
+    }
+
+    @Override
+    public boolean canBeInterrupted() {
+        return false;
     }
 
     public double getDrownTimer() {

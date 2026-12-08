@@ -52,9 +52,7 @@ public class EffectManager {
      * Spawns an area-of-effect explosion particle effect.
      */
     public void spawnExplosion(double x, double y, double radius) {
-        spawnEffect(new ParticleEffect(
-                x, y, DEFAULT_EXPLOSION_DURATION, radius, ParticleEffect.EffectType.EXPLOSION
-        ));
+        spawnEffect(new ExplosionEffect(x, y, DEFAULT_EXPLOSION_DURATION, radius));
     }
 
     /**
@@ -62,13 +60,9 @@ public class EffectManager {
      */
     public void spawnHitEffect(double x, double y, boolean isSlow) {
         if (isSlow) {
-            spawnEffect(new ParticleEffect(
-                    x, y, DEFAULT_SLOW_DURATION, 24.0, ParticleEffect.EffectType.ICE_SLOW
-            ));
+            spawnEffect(new IceSlowEffect(x, y, DEFAULT_SLOW_DURATION, 24.0));
         } else {
-            spawnEffect(new ParticleEffect(
-                    x, y, DEFAULT_HIT_DURATION, 16.0, ParticleEffect.EffectType.PEA_SPLAT
-            ));
+            spawnEffect(new PeaSplatEffect(x, y, DEFAULT_HIT_DURATION, 16.0));
         }
     }
 
@@ -76,16 +70,12 @@ public class EffectManager {
      * Spawns a defeat puff effect when a zombie dies.
      */
     public void spawnZombieDeath(double x, double y) {
-        spawnEffect(new ParticleEffect(
-                x, y, DEFAULT_DEATH_DURATION, 30.0, ParticleEffect.EffectType.ZOMBIE_DEATH
-        ));
+        spawnEffect(new ZombieDeathEffect(x, y, DEFAULT_DEATH_DURATION, 30.0));
     }
 
     /** Water ring and droplets when a non-swimming zombie drowns (README 3.3). */
     public void spawnWaterSplash(double x, double y) {
-        spawnEffect(new ParticleEffect(
-                x, y, DEFAULT_SPLASH_DURATION, 36.0, ParticleEffect.EffectType.WATER_SPLASH
-        ));
+        spawnEffect(new WaterSplashEffect(x, y, DEFAULT_SPLASH_DURATION, 36.0));
     }
 
     /**

@@ -12,6 +12,7 @@ import com.pvz.model.plant.producer.Sunflower;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -30,13 +31,14 @@ class PlantEconomyTest {
     void sunflowerProducesSunAccordingToSpecInterval() {
         Sunflower sunflower = (Sunflower) factory.createPlant(PlantType.SUNFLOWER, 1, 2, 380, 200);
         sunflower.setRandom(new Random(42L));
+        List<Sun> suns = new ArrayList<>();
+        sunflower.setOnSunProduced(suns::add);
         double interval = factory.getSpec(PlantType.SUNFLOWER).getAttackSpeed();
 
         sunflower.update(interval - 0.1);
-        assertTrue(sunflower.drainProducedSuns().isEmpty());
+        assertTrue(suns.isEmpty());
 
         sunflower.update(0.2);
-        List<Sun> suns = sunflower.drainProducedSuns();
         assertEquals(1, suns.size());
         assertEquals(Sun.DEFAULT_VALUE, suns.get(0).getValue());
         assertTrue(suns.get(0).isLanded());

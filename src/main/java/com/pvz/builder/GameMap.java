@@ -4,11 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.pvz.model.board.GameBoard;
-import com.pvz.model.tile.CraterTile;
-import com.pvz.model.tile.GrassTile;
 import com.pvz.model.tile.Tile;
+import com.pvz.model.tile.TileFactory;
 import com.pvz.model.tile.TileType;
-import com.pvz.model.tile.WaterTile;
 import com.pvz.model.wave.Wave;
 
 /**
@@ -114,15 +112,8 @@ public final class GameMap {
     }
 
     private Tile createTile(GameBoard board, int row, int col) {
-        double x = board.getCellOriginX(col);
-        double y = board.getCellOriginY(row);
-        double w = GameBoard.CELL_WIDTH;
-        double h = GameBoard.CELL_HEIGHT;
-
-        return switch (tiles[row][col]) {
-            case GRASS -> new GrassTile(row, col, x, y, w, h);
-            case WATER -> new WaterTile(row, col, x, y, w, h);
-            case CRATER -> new CraterTile(row, col, x, y, w, h);
-        };
+        return TileFactory.create(tiles[row][col], row, col,
+                board.getCellOriginX(col), board.getCellOriginY(row),
+                GameBoard.CELL_WIDTH, GameBoard.CELL_HEIGHT);
     }
 }

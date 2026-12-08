@@ -451,11 +451,7 @@ public final class MapEditorView implements GameState {
 
     /** Same files the game board uses, so the editor preview matches the lawn. */
     static String tileSpritePath(TileType type) {
-        return switch (type) {
-            case GRASS -> "/assets/sprites/tiles/lawn_tile.png";
-            case WATER -> "/assets/sprites/tiles/water_tile.png";
-            case CRATER -> "/assets/sprites/tiles/crater_tile.png";
-        };
+        return type.getSpritePath();
     }
 
     private static void renderButton(GraphicsContext gc, Button button) {

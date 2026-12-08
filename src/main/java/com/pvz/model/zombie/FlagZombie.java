@@ -15,14 +15,14 @@ public class FlagZombie extends Zombie {
     public static final double SPEED = 22.0;
     public static final int ATTACK_DAMAGE = 25;
 
-    public FlagZombie(double x, double y) {
-        super(x, y, WIDTH, HEIGHT, MAX_HP, SPEED, ATTACK_DAMAGE);
-        this.renderColor = Color.web("#5A8C69");
-    }
-
     public FlagZombie(double x, double y, int lane, GameBoard board) {
         super(x, y, WIDTH, HEIGHT, MAX_HP, SPEED, ATTACK_DAMAGE, lane, board);
-        this.renderColor = Color.web("#5A8C69");
+        setRenderColor(Color.web("#5A8C69"));
+    }
+
+    @Override
+    public String getType() {
+        return "FLAG";
     }
 
     @Override

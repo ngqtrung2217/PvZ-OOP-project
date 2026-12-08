@@ -10,6 +10,8 @@ import com.pvz.system.event.ZombieDeathEvent;
 import com.pvz.system.resource.ResourceManager;
 import javafx.scene.media.AudioClip;
 
+import java.util.Map;
+
 /**
  * Singleton sound-effect manager backed by JavaFX {@link AudioClip} and
  * {@link ResourceManager}. Supports Observer-based automatic SFX triggers via
@@ -40,19 +42,18 @@ public final class SoundManager {
     /** True while gameplay wants wind, even if muted or between pause cycles. */
     private boolean windRequested;
 
+    /** One sound per death cause; mowing is covered by the mower engine. */
+    private final Map<ZombieDeathEvent.DeathCause, Runnable> deathSounds = Map.of(
+            ZombieDeathEvent.DeathCause.DROWNED, this::playSplash,
+            ZombieDeathEvent.DeathCause.KILLED, this::playZombieDeath,
+            ZombieDeathEvent.DeathCause.MOWED, () -> { });
+
     private final CombatListener<BulletHitEvent> bulletHitListener = event -> playSplat();
     private final CombatListener<BombExplosionEvent> bombExplosionListener = event -> playBoom();
     private final CombatListener<PlantEatenEvent> plantEatenListener = event -> playChomp();
     private final CombatListener<SunCollectedEvent> sunCollectedListener = event -> playSunCollected();
-    private final CombatListener<ZombieDeathEvent> zombieDeathListener = event -> {
-        switch (event.getCause()) {
-            case DROWNED -> playSplash();
-            case KILLED -> playZombieDeath();
-            case MOWED -> {
-                // The mower engine already covers it; a second thud would be noise.
-            }
-        }
-    };
+    private final CombatListener<ZombieDeathEvent> zombieDeathListener =
+            event -> deathSounds.getOrDefault(event.getCause(), () -> { }).run();
 
     private SoundManager() {
     }

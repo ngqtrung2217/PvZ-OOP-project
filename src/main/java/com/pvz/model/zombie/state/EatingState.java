@@ -55,14 +55,14 @@ public class EatingState implements ZombieState {
             Entity top = cell.getTopPlant();
             if (top != null && top.isAlive()) {
                 if (current != top) {
-                    zombie.setCurrentTarget(top);
+                    zombie.setTarget(top);
                 }
                 return top;
             }
             Entity base = cell.getBasePlant();
             if (base != null && base.isAlive()) {
                 if (current != base) {
-                    zombie.setCurrentTarget(base);
+                    zombie.setTarget(base);
                 }
                 return base;
             }
@@ -73,8 +73,8 @@ public class EatingState implements ZombieState {
     }
 
     private void transitionBack(Zombie zombie) {
-        zombie.setCurrentTarget(null);
-        zombie.setCurrentCellTarget(null);
+        zombie.clearTarget();
+        zombie.clearCellTarget();
         if (zombie.isOnWater()) {
             if (zombie.canSwim()) {
                 zombie.changeState(new SwimmingState());
@@ -94,6 +94,16 @@ public class EatingState implements ZombieState {
     @Override
     public String getStateName() {
         return "EATING";
+    }
+
+    @Override
+    public boolean isEatingPose() {
+        return true;
+    }
+
+    @Override
+    public double animationFps() {
+        return 6.0;
     }
 
     public double getEatTimer() {

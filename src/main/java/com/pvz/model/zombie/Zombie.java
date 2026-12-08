@@ -19,33 +19,36 @@ import java.util.Locale;
 /**
  * Abstract base class for all Zombie variants.
  * Managed by a Finite State Machine (FSM) via {@link ZombieState}.
+ * <p>
+ * State objects ask this class to move, acquire targets, finish a vault or die through
+ * small behavioural methods instead of setting fields directly. Configuration that only
+ * the factory knows (speed, colour, lane, board) is applied through package-private
+ * methods, so gameplay code cannot rewrite a zombie's stats mid-fight.
  */
 public abstract class Zombie extends Entity {
     /** Pixel-art zombies draw a 64 px square centred on the 50x90 hitbox. */
     protected static final double SPRITE_SIZE = 64.0;
 
-    protected int lane;
-    protected double speed;
-    protected int attackDamage;
-    protected ZombieState currentState;
-    protected Entity currentTarget;
-    protected boolean readyToRemove;
-    protected GameBoard board;
-    protected Color renderColor;
+    private int lane;
+    /** Current speed; a vaulting zombie starts faster and drops to {@link #normalSpeed}. */
+    private double speed;
+    private double normalSpeed;
+    private int attackDamage;
+    private ZombieState currentState;
+    private Entity currentTarget;
+    private boolean readyToRemove;
+    private GameBoard board;
+    private Color renderColor;
 
-    // Additional configuration fields for state transitions & mechanics
-    protected double attackInterval = 1.0;
-    protected double swimSpeed;
-    protected boolean hasVaulted = false;
-    protected boolean waterZombie = false;
-    protected boolean canSwim = false;
-    protected boolean drowned = false;
-    protected TerrainQuery terrainQuery;
-    protected LayeredTarget currentCellTarget;
-    /** Spec type such as "NORMAL" or "BUCKETHEAD"; set by ZombieFactory, used for scoring. */
-    private String type = "UNKNOWN";
-    protected double slowMultiplier = 1.0;
-    protected double slowTimer = 0.0;
+    private final double attackInterval = 1.0;
+    private double swimSpeed;
+    private boolean hasVaulted = false;
+    private boolean canSwim = false;
+    private boolean drowned = false;
+    private TerrainQuery terrainQuery;
+    private LayeredTarget currentCellTarget;
+    private double slowMultiplier = 1.0;
+    private double slowTimer = 0.0;
     /** Set by the last render(): true when the sprite replaced the fallback body shapes. */
     protected boolean usingSprite;
     /** Advances only while the game updates, so animations pause with the game. */
@@ -55,6 +58,7 @@ public abstract class Zombie extends Entity {
                   double speed, int attackDamage, int lane, GameBoard board) {
         super(x, y, width, height, maxHp);
         this.speed = speed;
+        this.normalSpeed = speed;
         this.attackDamage = attackDamage;
         this.swimSpeed = speed;
         this.lane = lane;
@@ -66,14 +70,8 @@ public abstract class Zombie extends Entity {
         this.currentState.enter(this);
     }
 
-    public Zombie(double x, double y, double width, double height, int maxHp,
-                  double speed, int attackDamage) {
-        this(x, y, width, height, maxHp, speed, attackDamage, 0, null);
-    }
-
-    public Zombie(double x, double y, double width, double height, int maxHp) {
-        this(x, y, width, height, maxHp, 17.0, 25, 0, null);
-    }
+    /** The spec type used for scoring, e.g. "NORMAL" or "BUCKETHEAD". */
+    public abstract String getType();
 
     /**
      * Transitions this zombie to a new state, invoking exit() on the old
@@ -94,7 +92,7 @@ public abstract class Zombie extends Entity {
 
     /**
      * Polymorphic hook called when colliding with an obstacle or plant.
-     * Default behavior sets the target and transitions into EatingState.
+     * Default behavior targets the entity and transitions into EatingState.
      * Subclasses (such as PoleVaultingZombie) may override to vault over obstacles.
      *
      * @param target The collided entity.
@@ -104,7 +102,7 @@ public abstract class Zombie extends Entity {
         if (target == null || !target.isAlive()) {
             return;
         }
-        if (currentState instanceof DeadState || currentState instanceof DrowningState) {
+        if (!stateAllowsInterruption()) {
             return;
         }
         if (isOnWater() && !canSwim()) {
@@ -126,7 +124,7 @@ public abstract class Zombie extends Entity {
         if (cell == null) {
             return;
         }
-        if (currentState instanceof DeadState || currentState instanceof DrowningState) {
+        if (!stateAllowsInterruption()) {
             return;
         }
         if (isOnWater() && !canSwim()) {
@@ -146,9 +144,25 @@ public abstract class Zombie extends Entity {
     @Override
     public void takeDamage(int amount) {
         super.takeDamage(amount);
-        if (!isAlive() && !(currentState instanceof DeadState)) {
+        enterDeathStateIfNeeded();
+    }
+
+    /** Damage that ignores armor and always kills, used by mowers and drowning. */
+    @Override
+    public void kill() {
+        this.hp = 0;
+        enterDeathStateIfNeeded();
+    }
+
+    private void enterDeathStateIfNeeded() {
+        if (!isAlive() && (currentState == null || !currentState.isDead())) {
             changeState(new DeadState());
         }
+    }
+
+    /** Whether a collision or damage may still change this zombie's state. */
+    protected boolean stateAllowsInterruption() {
+        return currentState == null || currentState.canBeInterrupted();
     }
 
     @Override
@@ -205,32 +219,25 @@ public abstract class Zombie extends Entity {
         return slowTimer;
     }
 
-    public void clearSlow() {
-        this.slowTimer = 0.0;
-        this.slowMultiplier = 1.0;
-    }
-
     /** Sprite file name without extension; subclasses with armour or pole variants override. */
     protected String spriteName() {
-        return type == null ? "zombie" : type.toLowerCase(Locale.ROOT);
+        return getType().toLowerCase(Locale.ROOT);
     }
 
     protected String spritePath() {
         return "/assets/sprites/zombies/" + spriteName() + ".png";
     }
 
-    /** 0 or 1, cycling while walking/eating; still for drowning and death. */
+    /** Walking and eating animate at different frame rates; still states do not animate. */
     protected int spriteFrame() {
         if (currentState == null) {
             return 0;
         }
-        String state = currentState.getStateName();
-        double framesPerSecond = "EATING".equals(state) ? 6.0 : 4.0;
-        if ("WALKING".equals(state) || "SWIMMING".equals(state)
-                || "VAULTING".equals(state) || "EATING".equals(state)) {
-            return ((int) ((animationTime + lane * 0.17) * framesPerSecond)) % 2;
+        double framesPerSecond = currentState.animationFps();
+        if (framesPerSecond <= 0.0) {
+            return 0;
         }
-        return 0;
+        return ((int) ((animationTime + lane * 0.17) * framesPerSecond)) % 2;
     }
 
     protected String spriteFramePath() {
@@ -238,8 +245,8 @@ public abstract class Zombie extends Entity {
     }
 
     /**
-     * Draws the sprite over this zombie's hitbox. Walking frames alternate and bob a
-     * little; an eating zombie leans towards its target.
+     * Draws the sprite over this zombie's hitbox. Walking frames bob a little; an eating
+     * zombie leans towards its target.
      *
      * @return true when a sprite was drawn; subclasses use {@link #usingSprite} to skip
      *         their geometric accessory
@@ -253,10 +260,9 @@ public abstract class Zombie extends Entity {
         if (sprite != null) {
             double drawX = x + (width - SPRITE_SIZE) / 2.0;
             double drawY = y + height - SPRITE_SIZE;
-            String state = currentState != null ? currentState.getStateName() : "";
-            if ("EATING".equals(state)) {
+            if (currentState != null && currentState.isEatingPose()) {
                 drawX -= 1.5 + Math.sin(animationTime * 10.0 + lane) * 1.5;
-            } else if ("WALKING".equals(state) || "SWIMMING".equals(state)) {
+            } else if (currentState != null && currentState.isMoving()) {
                 drawY += Math.sin(animationTime * 8.0 + lane) * 1.0;
             }
             gc.drawImage(sprite, drawX, drawY, SPRITE_SIZE, SPRITE_SIZE);
@@ -329,29 +335,99 @@ public abstract class Zombie extends Entity {
         return getCurrentTileType() == TileType.WATER;
     }
 
-    // Getters and Setters
-    public int getLane() {
-        return lane;
+    // ---- Movement and state changes, used by the FSM ----
+
+    /** Moves the zombie by a horizontal delta. */
+    public void moveBy(double deltaX) {
+        this.x += deltaX;
     }
 
-    public void setLane(int lane) {
+    /** Places the zombie at an absolute x, for tests and setup. */
+    public void moveTo(double x) {
+        this.x = x;
+    }
+
+    /** Vault finished: the boost is spent and speed returns to its normal value. */
+    public void finishVault() {
+        this.hasVaulted = true;
+        this.speed = normalSpeed;
+    }
+
+    public void setTarget(Entity target) {
+        this.currentTarget = target;
+    }
+
+    public void clearTarget() {
+        this.currentTarget = null;
+    }
+
+    public void setCellTarget(LayeredTarget cell) {
+        this.currentCellTarget = cell;
+    }
+
+    public void clearCellTarget() {
+        this.currentCellTarget = null;
+    }
+
+    public void markDrowned() {
+        this.drowned = true;
+    }
+
+    public void markReadyToRemove() {
+        this.readyToRemove = true;
+    }
+
+    // ---- Configuration package-private to the zombie package (factory and subclasses) ----
+
+    void setLane(int lane) {
         this.lane = lane;
+    }
+
+    void setSpeed(double speed) {
+        this.speed = speed;
+    }
+
+    /** Speed this variant walks at once its initial boost is spent. */
+    void setNormalSpeed(double normalSpeed) {
+        this.normalSpeed = normalSpeed;
+    }
+
+    /** Gameplay configuration; also used by tests to make one bite clear a layer. */
+    public void setAttackDamage(int attackDamage) {
+        this.attackDamage = attackDamage;
+    }
+
+    void setSwimSpeed(double swimSpeed) {
+        this.swimSpeed = swimSpeed;
+    }
+
+    void setCanSwim(boolean canSwim) {
+        this.canSwim = canSwim;
+    }
+
+    void setRenderColor(Color renderColor) {
+        this.renderColor = renderColor;
+    }
+
+    void setBoard(GameBoard board) {
+        this.board = board;
+        if (board != null) {
+            this.terrainQuery = board;
+        }
+    }
+
+    // ---- Getters ----
+
+    public int getLane() {
+        return lane;
     }
 
     public double getSpeed() {
         return speed;
     }
 
-    public void setSpeed(double speed) {
-        this.speed = speed;
-    }
-
     public int getAttackDamage() {
         return attackDamage;
-    }
-
-    public void setAttackDamage(int attackDamage) {
-        this.attackDamage = attackDamage;
     }
 
     public ZombieState getCurrentState() {
@@ -362,41 +438,11 @@ public abstract class Zombie extends Entity {
         return currentTarget;
     }
 
-    public void setCurrentTarget(Entity currentTarget) {
-        this.currentTarget = currentTarget;
-    }
-
     public boolean isReadyToRemove() {
         return readyToRemove;
     }
 
-    public void setReadyToRemove(boolean readyToRemove) {
-        this.readyToRemove = readyToRemove;
-    }
-
-    public void setX(double x) {
-        this.x = x;
-    }
-
-    public void setY(double y) {
-        this.y = y;
-    }
-
-    public GameBoard getBoard() {
-        return board;
-    }
-
-    public void setBoard(GameBoard board) {
-        this.board = board;
-        if (board != null) {
-            this.terrainQuery = board;
-        }
-    }
-
-    public TerrainQuery getTerrainQuery() {
-        return terrainQuery != null ? terrainQuery : board;
-    }
-
+    /** Test seam: lets a zombie read terrain from a fake instead of a whole board. */
     public void setTerrainQuery(TerrainQuery terrainQuery) {
         this.terrainQuery = terrainQuery;
     }
@@ -405,73 +451,23 @@ public abstract class Zombie extends Entity {
         return currentCellTarget;
     }
 
-    public void setCurrentCellTarget(LayeredTarget currentCellTarget) {
-        this.currentCellTarget = currentCellTarget;
-    }
-
     public boolean canSwim() {
-        return canSwim || isWaterZombie();
-    }
-
-    public void setCanSwim(boolean canSwim) {
-        this.canSwim = canSwim;
+        return canSwim;
     }
 
     public boolean isDrowned() {
         return drowned;
     }
 
-    public void setDrowned(boolean drowned) {
-        this.drowned = drowned;
-    }
-
-    public Color getRenderColor() {
-        return renderColor;
-    }
-
-    public void setRenderColor(Color renderColor) {
-        this.renderColor = renderColor;
-    }
-
     public double getAttackInterval() {
         return attackInterval;
-    }
-
-    public void setAttackInterval(double attackInterval) {
-        this.attackInterval = attackInterval;
     }
 
     public double getSwimSpeed() {
         return swimSpeed;
     }
 
-    public void setSwimSpeed(double swimSpeed) {
-        this.swimSpeed = swimSpeed;
-    }
-
     public boolean hasVaulted() {
         return hasVaulted;
-    }
-
-    public void setVaulted(boolean hasVaulted) {
-        this.hasVaulted = hasVaulted;
-    }
-
-    public String getType() {
-        return type;
-    }
-
-    public void setType(String type) {
-        if (type != null && !type.isBlank()) {
-            this.type = type;
-        }
-    }
-
-    public boolean isWaterZombie() {
-        return waterZombie || getClass().getSimpleName().equals("WaterZombie");
-    }
-
-    public void setWaterZombie(boolean waterZombie) {
-        this.waterZombie = waterZombie;
     }
 }

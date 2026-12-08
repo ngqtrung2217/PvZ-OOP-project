@@ -17,16 +17,15 @@ public class SwimmingState implements ZombieState {
     @Override
     public void update(Zombie zombie, double deltaTime) {
         // Move leftward using swim speed
-        zombie.setX(zombie.getX() - zombie.getSwimSpeed() * deltaTime);
+        zombie.moveBy(-zombie.getSwimSpeed() * deltaTime);
 
         // Check for living target
         if (zombie.getCurrentTarget() != null) {
             if (zombie.getCurrentTarget().isAlive()) {
                 zombie.changeState(new EatingState());
                 return;
-            } else {
-                zombie.setCurrentTarget(null);
             }
+            zombie.clearTarget();
         }
 
         // Check if no longer in water
@@ -43,5 +42,15 @@ public class SwimmingState implements ZombieState {
     @Override
     public String getStateName() {
         return "SWIMMING";
+    }
+
+    @Override
+    public boolean isMoving() {
+        return true;
+    }
+
+    @Override
+    public double animationFps() {
+        return 4.0;
     }
 }

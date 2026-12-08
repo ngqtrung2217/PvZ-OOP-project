@@ -4,8 +4,6 @@ import com.pvz.model.base.Entity;
 import com.pvz.model.projectile.Projectile;
 import com.pvz.model.zombie.LayeredTarget;
 import com.pvz.model.zombie.Zombie;
-import com.pvz.model.zombie.state.SwimmingState;
-import com.pvz.model.zombie.state.WalkingState;
 import com.pvz.model.zombie.state.ZombieState;
 import com.pvz.system.defense.LawnMower;
 import com.pvz.system.event.BulletHitEvent;
@@ -16,7 +14,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Predicate;
 
 /**
  * Lane-based AABB collision detection and combat resolution system.
@@ -91,42 +88,6 @@ public class CollisionSystem {
     }
 
     /**
-     * Checks collisions between moving zombies ({@link WalkingState} or {@link SwimmingState})
-     * and lane-indexed obstacle/plant entities.
-     */
-    public void checkZombieEntityCollisions(
-            List<Zombie> zombies,
-            Map<Integer, ? extends List<? extends Entity>> entitiesByLane,
-            Predicate<Entity> tallObstaclePredicate) {
-        if (zombies == null || zombies.isEmpty() || entitiesByLane == null || entitiesByLane.isEmpty()) {
-            return;
-        }
-
-        List<Zombie> zombieSnapshot = new ArrayList<>(zombies);
-        for (Zombie zombie : zombieSnapshot) {
-            if (!isMovingZombie(zombie)) {
-                continue;
-            }
-
-            List<? extends Entity> laneEntities = entitiesByLane.get(zombie.getLane());
-            if (laneEntities == null || laneEntities.isEmpty()) {
-                continue;
-            }
-
-            for (Entity target : laneEntities) {
-                if (target == null || !target.isAlive()) {
-                    continue;
-                }
-                if (Hitbox.intersects(zombie, target)) {
-                    boolean isTall = tallObstaclePredicate != null && tallObstaclePredicate.test(target);
-                    zombie.onCollideWithTarget(target, isTall);
-                    break;
-                }
-            }
-        }
-    }
-
-    /**
      * Checks moving zombies against 2-layer plant cells in their lane. A zombie touching
      * the cell's outer plant (top, else base) is handed the whole cell through
      * {@link Zombie#onCollideWithCell}, so it eats the top plant before the LilyPad.
@@ -168,16 +129,7 @@ public class CollisionSystem {
     }
 
     /**
-     * Convenience overload assuming no obstacles are tall.
-     */
-    public void checkZombieEntityCollisions(
-            List<Zombie> zombies,
-            Map<Integer, ? extends List<? extends Entity>> entitiesByLane) {
-        checkZombieEntityCollisions(zombies, entitiesByLane, null);
-    }
-
-    /**
-     * Convenience method for checking collisions between zombies and targets within a single lane.
+     * Checks collisions between moving zombies and targets within a single lane.
      */
     public void checkZombieEntityCollisionsInLane(
             List<Zombie> zombies,
@@ -187,16 +139,28 @@ public class CollisionSystem {
         if (zombies == null || zombies.isEmpty() || targets == null || targets.isEmpty()) {
             return;
         }
-        Map<Integer, List<? extends Entity>> map = Map.of(lane, targets);
-        checkZombieEntityCollisions(zombies, map, entity -> isTallObstacle);
+        for (Zombie zombie : new ArrayList<>(zombies)) {
+            if (!isMovingZombie(zombie) || zombie.getLane() != lane) {
+                continue;
+            }
+            for (Entity target : targets) {
+                if (target == null || !target.isAlive()) {
+                    continue;
+                }
+                if (Hitbox.intersects(zombie, target)) {
+                    zombie.onCollideWithTarget(target, isTallObstacle);
+                    break;
+                }
+            }
+        }
     }
 
     /**
      * Checks collisions between {@link LawnMower}s and {@link Zombie}s sharing the same lane.
      * <p>
      * When a living zombie intersects a {@code READY} mower, the mower activates immediately.
-     * Any living zombie intersecting an {@code ACTIVE} mower is instantly eliminated
-     * (bypassing armor via {@link Integer#MAX_VALUE} damage) and triggers a single
+     * Any living zombie intersecting an {@code ACTIVE} mower is instantly eliminated with
+     * {@link Zombie#kill()} (which bypasses armor) and triggers a single
      * {@link ZombieDeathEvent} with {@link ZombieDeathEvent.DeathCause#MOWED}.
      */
     public void checkLawnMowerZombieCollisions(List<LawnMower> mowers, List<Zombie> zombies) {
@@ -230,7 +194,7 @@ public class CollisionSystem {
                     }
                     if (mower.isActive()) {
                         boolean wasAlive = zombie.isAlive();
-                        zombie.takeDamage(Integer.MAX_VALUE);
+                        zombie.kill();
                         if (wasAlive && !zombie.isAlive()) {
                             eventBus.publish(new ZombieDeathEvent(zombie, ZombieDeathEvent.DeathCause.MOWED));
                         }
@@ -255,6 +219,6 @@ public class CollisionSystem {
             return false;
         }
         ZombieState state = zombie.getCurrentState();
-        return state instanceof WalkingState || state instanceof SwimmingState;
+        return state != null && state.isMoving();
     }
 }

@@ -17,14 +17,14 @@ public class NormalZombie extends Zombie {
     public static final double SPEED = 17.0;
     public static final int ATTACK_DAMAGE = 25;
 
-    public NormalZombie(double x, double y) {
-        super(x, y, WIDTH, HEIGHT, MAX_HP, SPEED, ATTACK_DAMAGE);
-        this.renderColor = Color.web("#4A7C59"); // Zombie green
-    }
-
     public NormalZombie(double x, double y, int lane, GameBoard board) {
         super(x, y, WIDTH, HEIGHT, MAX_HP, SPEED, ATTACK_DAMAGE, lane, board);
-        this.renderColor = Color.web("#4A7C59");
+        setRenderColor(Color.web("#4A7C59"));
+    }
+
+    @Override
+    public String getType() {
+        return "NORMAL";
     }
 
     @Override

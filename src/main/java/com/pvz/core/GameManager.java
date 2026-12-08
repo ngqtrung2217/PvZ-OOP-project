@@ -2,13 +2,16 @@ package com.pvz.core;
 
 import com.pvz.builder.GameMap;
 import com.pvz.io.RecordRepository;
+import com.pvz.model.economy.SunWallet;
 import com.pvz.state.game.GameState;
 import com.pvz.state.game.PlayingState;
 
 /**
  * Singleton class managing global game state transitions and overall session properties.
+ * It is also the session's {@link SunWallet}, so the deck can be paid without knowing
+ * anything about the game manager.
  */
-public class GameManager {
+public class GameManager implements SunWallet {
     /** Default starting sun for a new map; each map sets its own. */
     public static final int STARTING_SUN = 50;
 

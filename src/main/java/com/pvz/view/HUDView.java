@@ -1,6 +1,5 @@
 package com.pvz.view;
 
-import com.pvz.core.GameManager;
 import com.pvz.model.board.GameBoard;
 import com.pvz.model.economy.DeckManager;
 import com.pvz.state.game.PlayingState;
@@ -31,7 +30,7 @@ public final class HUDView {
     }
 
     public void render(GraphicsContext gc, PlayingState playing) {
-        int sun = GameManager.getInstance().getSun();
+        int sun = playing.getSun();
         renderSunCounter(gc, sun);
         playing.getDeck().render(gc, sun);
         renderShovelButton(gc, playing.isShovelActive());
