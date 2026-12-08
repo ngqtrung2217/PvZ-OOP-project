@@ -26,17 +26,17 @@ public class SpawnSpec {
     public static final double DEFAULT_TURN_DURATION = 30.0;
     public static final int DEFAULT_MAX_ALIVE = 20;
 
-    public double gracePeriod = 5.0;
-    public double turnDuration = DEFAULT_TURN_DURATION;
-    public double T0 = 6.0;
-    public double T_min = 1.2;
-    public double decay = 0.92;
+    private double gracePeriod = 5.0;
+    private double turnDuration = DEFAULT_TURN_DURATION;
+    private double T0 = 6.0;
+    private double T_min = 1.2;
+    private double decay = 0.92;
 
     /** The README name is maxAliveZombies; the alternate keeps older files working. */
     @SerializedName(value = "maxAliveZombies", alternate = {"maxActiveZombies"})
-    public int maxAliveZombies = DEFAULT_MAX_ALIVE;
+    private int maxAliveZombies = DEFAULT_MAX_ALIVE;
 
-    public List<Map<String, Double>> turnWeights = defaultTurnWeights();
+    private List<Map<String, Double>> turnWeights = defaultTurnWeights();
 
     public SpawnSpec() {
     }

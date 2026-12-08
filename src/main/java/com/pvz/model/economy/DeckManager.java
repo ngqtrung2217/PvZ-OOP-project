@@ -1,6 +1,5 @@
 package com.pvz.model.economy;
 
-import com.pvz.core.GameManager;
 import com.pvz.model.plant.PlantFactory;
 import com.pvz.model.plant.PlantSpec;
 import com.pvz.model.plant.PlantType;
@@ -136,16 +135,16 @@ public class DeckManager {
     }
 
     /**
-     * Spends sun via GameManager and starts cooldown for the currently selected plant.
+     * Spends sun from the wallet and starts cooldown for the currently selected plant.
      * Call this right after verifying the target board cell can accept the plant.
      * @return the planted PlantType if successful, or null if no valid selection / insufficient sun.
      */
-    public PlantType consumeSelectedPlant(GameManager gameManager) {
-        Objects.requireNonNull(gameManager, "gameManager must not be null");
+    public PlantType consumeSelectedPlant(SunWallet wallet) {
+        Objects.requireNonNull(wallet, "wallet must not be null");
         if (selectedSlot == null || !selectedSlot.isReady()) {
             return null;
         }
-        if (!gameManager.spendSun(selectedSlot.getCost())) {
+        if (!wallet.spendSun(selectedSlot.getCost())) {
             return null;
         }
         PlantType plantedType = selectedSlot.getPlantType();

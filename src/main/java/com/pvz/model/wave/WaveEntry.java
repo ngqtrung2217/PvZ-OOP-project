@@ -21,24 +21,12 @@ public class WaveEntry {
         return zombieType;
     }
 
-    public void setZombieType(String zombieType) {
-        this.zombieType = zombieType;
-    }
-
     public int getLane() {
         return lane;
     }
 
-    public void setLane(int lane) {
-        this.lane = lane;
-    }
-
     public double getSpawnDelay() {
         return spawnDelay;
-    }
-
-    public void setSpawnDelay(double spawnDelay) {
-        this.spawnDelay = spawnDelay;
     }
 
     public boolean isSpawned() {

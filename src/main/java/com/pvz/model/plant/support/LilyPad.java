@@ -22,6 +22,16 @@ public class LilyPad extends Plant {
     }
 
     @Override
+    protected double idleBob() {
+        return 0.45;
+    }
+
+    @Override
+    protected double idleSway() {
+        return 0.25;
+    }
+
+    @Override
     public void render(GraphicsContext gc) {
         if (renderSprite(gc)) {
             return;

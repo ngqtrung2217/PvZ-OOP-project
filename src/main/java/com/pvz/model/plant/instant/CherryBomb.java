@@ -1,6 +1,7 @@
 package com.pvz.model.plant.instant;
 
 import com.pvz.model.plant.Plant;
+import com.pvz.model.plant.PlantContext;
 import com.pvz.model.plant.PlantSpec;
 import com.pvz.model.plant.PlantType;
 import javafx.scene.canvas.GraphicsContext;
@@ -13,16 +14,43 @@ import java.util.function.Consumer;
  * hitting all zombies in range including swimming zombies.
  */
 public class CherryBomb extends Plant {
+    /** Used when a broken spec leaves the fuse time at or below zero. */
+    private static final double DEFAULT_FUSE_TIME = 1.2;
+
+    private final double fuseTime;
+    private final int damage;
     private double fuseTimer = 0.0;
     private boolean exploded = false;
     private Consumer<CherryBomb> onExplode;
 
     public CherryBomb(int row, int col, double x, double y, double width, double height, PlantSpec spec) {
         super(PlantType.CHERRY_BOMB, row, col, x, y, width, height, spec);
+        this.fuseTime = spec.getAttackSpeed() > 0 ? spec.getAttackSpeed() : DEFAULT_FUSE_TIME;
+        this.damage = spec.getDamage();
+    }
+
+    public int getDamage() {
+        return damage;
     }
 
     public void setOnExplode(Consumer<CherryBomb> onExplode) {
         this.onExplode = onExplode;
+    }
+
+    @Override
+    public void attach(PlantContext context) {
+        this.onExplode = context != null ? context::explode : null;
+    }
+
+    /** Eaten bombs count as eaten; only a detonated one spent itself. */
+    @Override
+    public RemovalCause getRemovalCause() {
+        return exploded ? RemovalCause.SPENT : RemovalCause.EATEN;
+    }
+
+    @Override
+    protected boolean pulsesWhenIdle() {
+        return true;
     }
 
     public boolean hasExploded() {
@@ -46,9 +74,9 @@ public class CherryBomb extends Plant {
             return;
         }
         fuseTimer += deltaTime;
-        if (fuseTimer >= attackSpeed) {
+        if (fuseTimer >= fuseTime) {
             exploded = true;
-            this.hp = 0;
+            kill();
             if (onExplode != null) {
                 onExplode.accept(this);
             }
@@ -71,8 +99,8 @@ public class CherryBomb extends Plant {
         }
 
         // Fuse warning ring
-        if (attackSpeed > 0 && !exploded) {
-            double progress = Math.min(1.0, fuseTimer / attackSpeed);
+        if (fuseTime > 0 && !exploded) {
+            double progress = Math.min(1.0, fuseTimer / fuseTime);
             gc.setStroke(Color.web("#FF5252", 0.5 + 0.5 * progress));
             gc.setLineWidth(2.0);
             gc.strokeOval(x + width * 0.10, y + height * 0.10, width * 0.80, height * 0.80);

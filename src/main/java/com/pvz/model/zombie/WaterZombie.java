@@ -1,8 +1,6 @@
 package com.pvz.model.zombie;
 
 import com.pvz.model.board.GameBoard;
-import com.pvz.model.zombie.state.DeadState;
-import com.pvz.model.zombie.state.EatingState;
 import com.pvz.model.zombie.state.SwimmingState;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
@@ -10,6 +8,8 @@ import javafx.scene.paint.Color;
 /**
  * WaterZombie (Ducky Tube Zombie) navigates both land and water pools.
  * Moves at normal speed on grass (17.0 px/s) and accelerates when swimming (22.0 px/s).
+ * The generic Walking/Eating states already handle the water transition; this class only
+ * fixes its swim speed, always answers {@code canSwim()}, and draws the ducky tube.
  */
 public class WaterZombie extends Zombie {
     public static final double WIDTH = 50.0;
@@ -19,20 +19,11 @@ public class WaterZombie extends Zombie {
     public static final double DEFAULT_SWIM_SPEED = 22.0;
     public static final int ATTACK_DAMAGE = 25;
 
-    public WaterZombie(double x, double y) {
-        super(x, y, WIDTH, HEIGHT, MAX_HP, LAND_SPEED, ATTACK_DAMAGE);
-        this.swimSpeed = DEFAULT_SWIM_SPEED;
-        this.waterZombie = true;
-        this.canSwim = true;
-        this.renderColor = Color.web("#2E5E4E");
-    }
 
     public WaterZombie(double x, double y, int lane, GameBoard board) {
         super(x, y, WIDTH, HEIGHT, MAX_HP, LAND_SPEED, ATTACK_DAMAGE, lane, board);
-        this.swimSpeed = DEFAULT_SWIM_SPEED;
-        this.waterZombie = true;
-        this.canSwim = true;
-        this.renderColor = Color.web("#2E5E4E");
+        setSwimSpeed(DEFAULT_SWIM_SPEED);
+        setRenderColor(Color.web("#2E5E4E"));
         // If spawned directly into a water tile, enter SwimmingState immediately
         if (isOnWater()) {
             changeState(new SwimmingState());
@@ -40,24 +31,13 @@ public class WaterZombie extends Zombie {
     }
 
     @Override
+    public String getType() {
+        return "WATER";
+    }
+
+    @Override
     public boolean canSwim() {
         return true;
-    }
-
-    @Override
-    public double getSwimSpeed() {
-        return swimSpeed;
-    }
-
-    @Override
-    public void update(double deltaTime) {
-        super.update(deltaTime);
-        // Ensure automatic transition to swimming when entering water
-        if (isOnWater() && !(currentState instanceof SwimmingState)
-                && !(currentState instanceof EatingState)
-                && !(currentState instanceof DeadState)) {
-            changeState(new SwimmingState());
-        }
     }
 
     @Override

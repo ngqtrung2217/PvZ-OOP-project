@@ -38,6 +38,12 @@ public class WallNut extends Plant {
         // Passive defensive wall; no per-frame timer needed
     }
 
+    /** A heavy nut barely sways. */
+    @Override
+    protected double idleSway() {
+        return 0.25;
+    }
+
     /** The nut cracks visibly as it loses HP (three sprite stages). */
     @Override
     protected String spritePath() {

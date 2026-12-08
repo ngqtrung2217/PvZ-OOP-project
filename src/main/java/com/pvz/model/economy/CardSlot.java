@@ -56,7 +56,8 @@ public class CardSlot {
         return selected;
     }
 
-    public void setSelected(boolean selected) {
+    /** Selection is owned by the deck; views and other packages only read it. */
+    void setSelected(boolean selected) {
         this.selected = selected;
     }
 
@@ -103,7 +104,7 @@ public class CardSlot {
         gc.setTextAlign(TextAlignment.CENTER);
         gc.setFill(Color.web("#212121"));
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 10));
-        gc.fillText(shortLabel(plantType), x + width / 2.0, y + height * 0.45);
+        gc.fillText(plantType.getDisplayName(), x + width / 2.0, y + height * 0.45);
 
         // Cost footer
         gc.setFill(Color.web("#FFF8E1"));
@@ -124,16 +125,5 @@ public class CardSlot {
             gc.setFill(Color.web("#000000", 0.55));
             gc.fillRect(x, y, width, height * progress);
         }
-    }
-
-    private static String shortLabel(PlantType type) {
-        return switch (type) {
-            case SUNFLOWER -> "Sunflower";
-            case PEASHOOTER -> "Peashooter";
-            case SNOW_PEA -> "SnowPea";
-            case WALL_NUT -> "WallNut";
-            case CHERRY_BOMB -> "Cherry";
-            case LILY_PAD -> "LilyPad";
-        };
     }
 }

@@ -26,6 +26,17 @@ public abstract class Entity extends GameObject {
     }
 
     /**
+     * Drops this entity's HP to zero immediately.
+     * <p>
+     * Subclasses that track death (a Zombie changing state, for example) override it.
+     * Unlike {@link #takeDamage(int)} this bypasses armor and damage reduction, so it is
+     * the explicit way to say "remove this entity" (mowers, drowning).
+     */
+    public void kill() {
+        this.hp = 0;
+    }
+
+    /**
      * Checks whether the entity is still alive.
      * @return true if hp > 0, false otherwise.
      */

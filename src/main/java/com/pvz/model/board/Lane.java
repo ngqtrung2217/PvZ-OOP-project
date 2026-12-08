@@ -24,8 +24,4 @@ public class Lane {
     public void triggerLawnMower() {
         this.lawnMowerReady = false;
     }
-
-    public void resetLawnMower() {
-        this.lawnMowerReady = true;
-    }
 }

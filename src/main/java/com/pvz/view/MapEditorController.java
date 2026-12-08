@@ -323,7 +323,6 @@ public final class MapEditorController {
         message = "Đã mở: " + (map.getName().isBlank() ? "(chưa đặt tên)" : map.getName());
     }
 
-    /** Last result of save or open, shown under the board; null if there is none. */
     /**
      * Best records of the layout being edited (terrain + plants), best first. The file
      * is read again only when the layout changes or after {@link #refreshRecords()}, so

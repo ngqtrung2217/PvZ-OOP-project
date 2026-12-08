@@ -165,11 +165,11 @@ public class ZombieFSMTest {
         WaterZombie wz = new WaterZombie(500.0, 100.0, 0, board);
         assertEquals(17.0, wz.getSpeed(), 0.001);
         assertEquals(22.0, wz.getSwimSpeed(), 0.001);
-        assertTrue(wz.isWaterZombie());
+        assertTrue(wz.canSwim());
 
         // Đặt ô nước tại lane 0, col 3 (x: 220 + 3*80 = 460)
         board.setTile(0, 3, new WaterTile(0, 3, 460.0, 100.0, 80.0, 100.0));
-        wz.setX(480.0); // đặt tại tâm ô nước
+        wz.moveTo(480.0); // đặt tại tâm ô nước
 
         assertTrue(wz.isOnWater());
         wz.update(0.1); // Tự động phát hiện ô nước -> SwimmingState
@@ -183,7 +183,7 @@ public class ZombieFSMTest {
         assertEquals(prevX - 22.0 * 0.5, wz.getX(), 0.001);
 
         // Di chuyển sang ô cỏ (grass) -> tự động chuyển lại WalkingState
-        wz.setX(320.0);
+        wz.moveTo(320.0);
         assertFalse(wz.isOnWater());
         wz.update(0.1);
         assertInstanceOf(WalkingState.class, wz.getCurrentState());
@@ -358,11 +358,11 @@ public class ZombieFSMTest {
             // Đặt ô nước tại lane 0, col 3 (x = 460..540) và một cây giả ngay trên ô nước
             TerrainQuery waterTerrain = (lane, x) -> (x >= 460.0 && x < 540.0) ? TileType.WATER : TileType.GRASS;
             drowningZombie.setTerrainQuery(waterTerrain);
-            drowningZombie.setX(480.0);
+            drowningZombie.moveTo(480.0);
 
             DummyPlant plantOnWater = new DummyPlant(480.0, 100.0, 100);
             // Gắn target sống, nhưng kiểm tra nước phải chạy TRƯỚC va chạm cây
-            drowningZombie.setCurrentTarget(plantOnWater);
+            drowningZombie.setTarget(plantOnWater);
             drowningZombie.update(0.1);
 
             assertInstanceOf(DrowningState.class, drowningZombie.getCurrentState());
@@ -380,7 +380,7 @@ public class ZombieFSMTest {
 
             // Kiểm tra zombie biết bơi đi vào ô nước -> chuyển sang SwimmingState
             swimmingZombie.setTerrainQuery(waterTerrain);
-            swimmingZombie.setX(480.0);
+            swimmingZombie.moveTo(480.0);
             swimmingZombie.update(0.1);
             assertInstanceOf(SwimmingState.class, swimmingZombie.getCurrentState());
         } finally {

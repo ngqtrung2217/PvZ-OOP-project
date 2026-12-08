@@ -1,6 +1,7 @@
 package com.pvz.state.game;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -14,15 +15,11 @@ import com.pvz.model.economy.DeckManager;
 import com.pvz.model.economy.Sun;
 import com.pvz.model.economy.SunSpawner;
 import com.pvz.model.plant.Plant;
+import com.pvz.model.plant.PlantContext;
 import com.pvz.model.plant.PlantFactory;
 import com.pvz.model.plant.PlantType;
-import com.pvz.model.plant.attack.Peashooter;
-import com.pvz.model.plant.attack.SnowPea;
 import com.pvz.model.plant.instant.CherryBomb;
-import com.pvz.model.plant.producer.Sunflower;
-import com.pvz.model.projectile.PeaProjectile;
 import com.pvz.model.projectile.Projectile;
-import com.pvz.model.projectile.SnowPeaProjectile;
 import com.pvz.model.wave.EscalatingRandomSpawnPolicy;
 import com.pvz.model.wave.ScriptedSpawnPolicy;
 import com.pvz.model.wave.SpawnPolicy;
@@ -42,14 +39,13 @@ import com.pvz.system.event.ZombieDeathEvent;
 import com.pvz.system.score.RunStats;
 import com.pvz.system.score.ScoreCalculator;
 import com.pvz.system.score.ScoreTracker;
+import com.pvz.view.CombatRenderer;
 import com.pvz.view.HUDView;
-import com.pvz.view.Snowfall;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.paint.Color;
 
 /**
  * State active during active combat / lawn defense gameplay.
@@ -64,7 +60,7 @@ import javafx.scene.paint.Color;
  * {@code ZombieDeathEvent}s and a {@link ScoreTracker} counts them. The tracker, sound and
  * effects listen while this state is active, so nothing is counted during a pause.
  */
-public class PlayingState implements GameState {
+public class PlayingState implements GameState, PlantContext {
     /** A living zombie whose left edge passes this x has reached the house. */
     public static final double HOUSE_X = GameBoard.START_X - GameBoard.CELL_WIDTH / 2.0;
     /** Right edge of the lawn, where zombies appear; plants only shoot at what is on it. */
@@ -90,7 +86,7 @@ public class PlayingState implements GameState {
     private final List<Sun> suns = new ArrayList<>();
     private final List<Projectile> projectiles = new ArrayList<>();
     private final EffectManager effects = new EffectManager();
-    private final HUDView hud = new HUDView();
+    private final CombatRenderer renderer = new CombatRenderer();
     private boolean finished;
     /** Seconds until the next ambient zombie growl. */
     private double groanTimer = 4.0 + random.nextDouble() * 4.0;
@@ -176,7 +172,7 @@ public class PlayingState implements GameState {
 
         // Plants act (shoot, make sun, explode) and the dead ones leave the board
         for (Plant gone : plants.update(deltaTime)) {
-            if (!(gone instanceof CherryBomb)) {
+            if (gone.getRemovalCause() == Plant.RemovalCause.EATEN) {
                 CombatEventBus.getInstance().publish(
                         new PlantEatenEvent(gone, gone.getRow(), gone.getCol()));
             }
@@ -289,37 +285,32 @@ public class PlayingState implements GameState {
         }
         Plant plant = plantFactory.createPlant(type, row, col,
                 gameBoard.getCellOriginX(col), gameBoard.getCellOriginY(row));
-        connect(plant);
+        plant.attach(this);
         plants.place(plant);
         return true;
     }
 
-    /**
-     * Gives a new plant what it needs from the fight: who to shoot at and where its peas,
-     * sun and explosion go.
-     */
-    private void connect(Plant plant) {
-        if (plant instanceof Peashooter shooter) {
-            shooter.setZombieInLaneSupplier(() -> zombieAhead(shooter));
-            shooter.setOnShoot(p -> {
-                SoundManager.getInstance().playShoot();
-                projectiles.add(new PeaProjectile(p.getProjectileSpawnX(),
-                        p.getProjectileSpawnY(), p.getRow(), PeaProjectile.DEFAULT_SPEED, p.getDamage()));
-            });
-        } else if (plant instanceof SnowPea shooter) {
-            shooter.setZombieInLaneSupplier(() -> zombieAhead(shooter));
-            shooter.setOnShoot(p -> {
-                SoundManager.getInstance().playShoot();
-                projectiles.add(new SnowPeaProjectile(p.getProjectileSpawnX(),
-                        p.getProjectileSpawnY(), p.getRow(), SnowPeaProjectile.DEFAULT_SPEED,
-                        p.getDamage(), p.getSlowFactor(), SnowPeaProjectile.DEFAULT_SLOW_DURATION));
-            });
-        } else if (plant instanceof Sunflower sunflower) {
-            sunflower.setRandom(random);
-            sunflower.setOnSunProduced(suns::add);
-        } else if (plant instanceof CherryBomb bomb) {
-            bomb.setOnExplode(this::explode);
-        }
+    // ---- PlantContext ----
+
+    @Override
+    public boolean isZombieAhead(Plant plant) {
+        return zombieAhead(plant);
+    }
+
+    @Override
+    public void spawnProjectile(Projectile projectile) {
+        SoundManager.getInstance().playShoot();
+        projectiles.add(projectile);
+    }
+
+    @Override
+    public void spawnSun(Sun sun) {
+        suns.add(sun);
+    }
+
+    @Override
+    public Random random() {
+        return random;
     }
 
     /** A living zombie in the plant's row, on the lawn and not behind the plant. */
@@ -335,7 +326,8 @@ public class PlayingState implements GameState {
     }
 
     /** CherryBomb: damages every zombie in the 3x3 around it, swimming ones too (README 3.5). */
-    private void explode(CherryBomb bomb) {
+    @Override
+    public void explode(CherryBomb bomb) {
         CombatEventBus bus = CombatEventBus.getInstance();
         for (Zombie zombie : waveManager.getActiveZombies()) {
             if (!zombie.isAlive()) {
@@ -374,29 +366,7 @@ public class PlayingState implements GameState {
 
     @Override
     public void render(GraphicsContext gc) {
-        double width = gc.getCanvas().getWidth();
-        double height = gc.getCanvas().getHeight();
-
-        // Snowy night behind the lawn
-        gc.setFill(Color.web("#0A1828"));
-        gc.fillRect(0, 0, width, height);
-        Snowfall.render(gc, width, height, stats.getSurvivalSeconds());
-
-        // Back to front: tiles, plants, mowers, zombies, projectiles, effects, sun, HUD
-        gameBoard.render(gc);
-        plants.render(gc);
-        for (LawnMower mower : mowers) {
-            mower.render(gc);
-        }
-        waveManager.render(gc);
-        for (Projectile projectile : projectiles) {
-            projectile.render(gc);
-        }
-        effects.render(gc);
-        for (Sun sun : suns) {
-            sun.render(gc);
-        }
-        hud.render(gc, this);
+        renderer.render(gc, this);
     }
 
     /** "Wave n/N" for a campaign, "Turn n/N" or endless for a custom map. */
@@ -526,7 +496,7 @@ public class PlayingState implements GameState {
     }
 
     public List<LawnMower> getMowers() {
-        return List.copyOf(mowers);
+        return Collections.unmodifiableList(mowers);
     }
 
     public RunStats getStats() {
@@ -564,11 +534,15 @@ public class PlayingState implements GameState {
     }
 
     public List<Projectile> getProjectiles() {
-        return List.copyOf(projectiles);
+        return Collections.unmodifiableList(projectiles);
     }
 
     public List<Sun> getSuns() {
-        return List.copyOf(suns);
+        return Collections.unmodifiableList(suns);
+    }
+
+    public EffectManager getEffects() {
+        return effects;
     }
 
     public boolean isShovelActive() {
@@ -578,5 +552,10 @@ public class PlayingState implements GameState {
     /** Seconds played so far, not counting pauses. */
     public double getSurvivalTime() {
         return stats.getSurvivalSeconds();
+    }
+
+    /** Current sun balance, so the HUD does not have to reach for the global manager. */
+    public int getSun() {
+        return GameManager.getInstance().getSun();
     }
 }

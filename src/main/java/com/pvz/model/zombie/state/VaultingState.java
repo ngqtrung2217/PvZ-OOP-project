@@ -6,11 +6,11 @@ import com.pvz.model.zombie.Zombie;
 /**
  * State where a Zombie vaults over an obstacle.
  * Lasts 0.8 seconds, translates the zombie left by GameBoard.CELL_WIDTH (80.0 px),
- * marks hasVaulted = true, reduces speed to normal walking speed, and returns to WalkingState.
+ * then asks the zombie to finish the vault (spend the pole and return to its normal
+ * walking speed) and returns to WalkingState or drowns on a bad landing.
  */
 public class VaultingState implements ZombieState {
     public static final double VAULT_DURATION = 0.8;
-    public static final double NORMAL_WALK_SPEED = 17.0;
 
     private double vaultTimer = 0.0;
     private double startX = 0.0;
@@ -19,7 +19,7 @@ public class VaultingState implements ZombieState {
     public void enter(Zombie zombie) {
         vaultTimer = 0.0;
         startX = zombie.getX();
-        zombie.setCurrentTarget(null);
+        zombie.clearTarget();
     }
 
     @Override
@@ -27,11 +27,10 @@ public class VaultingState implements ZombieState {
         vaultTimer += deltaTime;
         if (vaultTimer < VAULT_DURATION) {
             double progress = vaultTimer / VAULT_DURATION;
-            zombie.setX(startX - progress * GameBoard.CELL_WIDTH);
+            zombie.moveTo(startX - progress * GameBoard.CELL_WIDTH);
         } else {
-            zombie.setX(startX - GameBoard.CELL_WIDTH);
-            zombie.setVaulted(true);
-            zombie.setSpeed(NORMAL_WALK_SPEED);
+            zombie.moveTo(startX - GameBoard.CELL_WIDTH);
+            zombie.finishVault();
             // README 3.3: a non-swimmer is checked at the landing cell too.
             if (zombie.isOnWater() && !zombie.canSwim()) {
                 zombie.changeState(new DrowningState());
@@ -49,6 +48,17 @@ public class VaultingState implements ZombieState {
     @Override
     public String getStateName() {
         return "VAULTING";
+    }
+
+    /** A vault plays out; collision checks already skip states that are not moving. */
+    @Override
+    public boolean canBeInterrupted() {
+        return false;
+    }
+
+    @Override
+    public double animationFps() {
+        return 4.0;
     }
 
     public double getVaultTimer() {

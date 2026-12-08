@@ -39,8 +39,10 @@ class EffectManagerTest {
     @Test
     @DisplayName("spawnEffect adds effects and update(deltaTime) removes them once finished")
     void testSpawnAndAutoExpire() {
-        ParticleEffect shortEffect = new ParticleEffect(100, 150, 0.20, 20, ParticleEffect.EffectType.PEA_SPLAT);
-        ParticleEffect longEffect = new ParticleEffect(200, 250, 0.60, 50, ParticleEffect.EffectType.EXPLOSION);
+        ParticleEffect shortEffect = ParticleEffect.create(
+                100, 150, 0.20, 20, ParticleEffect.EffectType.PEA_SPLAT);
+        ParticleEffect longEffect = ParticleEffect.create(
+                200, 250, 0.60, 50, ParticleEffect.EffectType.EXPLOSION);
 
         effectManager.spawnEffect(null);
         effectManager.spawnEffect(shortEffect);

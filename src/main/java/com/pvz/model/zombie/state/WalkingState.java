@@ -19,7 +19,7 @@ public class WalkingState implements ZombieState {
     @Override
     public void update(Zombie zombie, double deltaTime) {
         // Move leftward based on zombie speed and elapsed time
-        zombie.setX(zombie.getX() - zombie.getSpeed() * deltaTime);
+        zombie.moveBy(-zombie.getSpeed() * deltaTime);
 
         // 1. Check water terrain FIRST (before plant target collisions)
         if (zombie.isOnWater()) {
@@ -35,9 +35,8 @@ public class WalkingState implements ZombieState {
         if (zombie.getCurrentTarget() != null) {
             if (zombie.getCurrentTarget().isAlive()) {
                 zombie.changeState(new EatingState());
-                return;
             } else {
-                zombie.setCurrentTarget(null);
+                zombie.clearTarget();
             }
         }
     }
@@ -50,5 +49,15 @@ public class WalkingState implements ZombieState {
     @Override
     public String getStateName() {
         return "WALKING";
+    }
+
+    @Override
+    public boolean isMoving() {
+        return true;
+    }
+
+    @Override
+    public double animationFps() {
+        return 4.0;
     }
 }

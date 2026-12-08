@@ -12,11 +12,18 @@ import java.util.Locale;
  * Extends Entity (TV1) and encapsulates shared stats loaded from plants_spec.json.
  */
 public abstract class Plant extends Entity {
+
+    /** Why a plant leaves the board, for the state that reports it. */
+    public enum RemovalCause {
+        /** A zombie ate it. */
+        EATEN,
+        /** The plant spent itself, such as an exploding CherryBomb. */
+        SPENT
+    }
+
     protected final PlantType type;
     protected final int cost;
     protected final double cooldown;
-    protected final double attackSpeed;
-    protected final int damage;
     protected final PlantLayer layer;
 
     protected final int row;
@@ -33,8 +40,6 @@ public abstract class Plant extends Entity {
         this.col = col;
         this.cost = spec.getCost();
         this.cooldown = spec.getCooldown();
-        this.attackSpeed = spec.getAttackSpeed();
-        this.damage = spec.getDamage();
         this.layer = spec.getLayer();
     }
 
@@ -48,14 +53,6 @@ public abstract class Plant extends Entity {
 
     public double getCooldown() {
         return cooldown;
-    }
-
-    public double getAttackSpeed() {
-        return attackSpeed;
-    }
-
-    public int getDamage() {
-        return damage;
     }
 
     public PlantLayer getLayer() {
@@ -81,6 +78,19 @@ public abstract class Plant extends Entity {
         }
     }
 
+    /**
+     * Gives the plant access to the fight it was planted in. The default does nothing:
+     * passive plants such as WallNut need nothing from the state.
+     */
+    public void attach(PlantContext context) {
+        // Passive plants do not use the context.
+    }
+
+    /** Why this plant leaves the board; overridden by plants that spend themselves. */
+    public RemovalCause getRemovalCause() {
+        return RemovalCause.EATEN;
+    }
+
     /** Classpath of this plant's sprite; subclasses with damage variants override it. */
     protected String spritePath() {
         return "/assets/sprites/plants/" + type.name().toLowerCase(Locale.ROOT) + ".png";
@@ -101,7 +111,7 @@ public abstract class Plant extends Entity {
         double phase = row * 0.9 + col * 0.6;
         double bob = Math.sin(animationTime * 2.1 + phase) * idleBob();
         double sway = Math.sin(animationTime * 1.7 + phase) * idleSway();
-        if (type == PlantType.CHERRY_BOMB) {
+        if (pulsesWhenIdle()) {
             double pulse = 1.0 + 0.035 * Math.sin(animationTime * 8.0 + phase);
             double scaledW = width * pulse;
             double scaledH = height * pulse;
@@ -113,11 +123,16 @@ public abstract class Plant extends Entity {
         return true;
     }
 
+    /** Whether the sprite pulses in place, as a CherryBomb's fuse does. */
+    protected boolean pulsesWhenIdle() {
+        return false;
+    }
+
     protected double idleBob() {
-        return type == PlantType.LILY_PAD ? 0.45 : 1.1;
+        return 1.1;
     }
 
     protected double idleSway() {
-        return type == PlantType.WALL_NUT || type == PlantType.LILY_PAD ? 0.25 : 0.7;
+        return 0.7;
     }
 }

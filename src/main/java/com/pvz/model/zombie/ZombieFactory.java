@@ -11,27 +11,31 @@ import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 
 /**
- * Factory class responsible for creating and configuring Zombie instances.
- * Reads specifications from /data/zombies_spec.json with safe fallbacks,
- * and supports deterministic {@link Random} injection for swim/drown rolls.
+ * Factory responsible for creating and configuring Zombie instances.
+ * <p>
+ * Specs come from {@code /data/zombies_spec.json}; constructors live in a registry keyed
+ * by type, so adding a variant means registering a creator instead of editing a switch.
+ * The instance API takes an injected {@link Random} for deterministic swim/drown rolls.
  */
 public final class ZombieFactory {
 
+    /** One row of zombies_spec.json. Private fields are filled by Gson. */
     public static class ZombieSpec {
-        public String type;
-        public int maxHp;
-        public int armorHp;
-        public double speed;
-        public double swimSpeed;
-        public int attackDamage;
-        public double width;
-        public double height;
-        public String colorHex;
-        public double drownChance;
+        private String type;
+        private int maxHp;
+        private int armorHp;
+        private double speed;
+        private double swimSpeed;
+        private int attackDamage;
+        private double width;
+        private double height;
+        private String colorHex;
+        private double drownChance;
 
         public ZombieSpec() {}
 
@@ -56,12 +60,60 @@ public final class ZombieFactory {
             this.colorHex = colorHex;
             this.drownChance = drownChance;
         }
+
+        public String getType() {
+            return type;
+        }
+
+        public int getMaxHp() {
+            return maxHp;
+        }
+
+        public int getArmorHp() {
+            return armorHp;
+        }
+
+        public double getSpeed() {
+            return speed;
+        }
+
+        public double getSwimSpeed() {
+            return swimSpeed;
+        }
+
+        public int getAttackDamage() {
+            return attackDamage;
+        }
+
+        public double getWidth() {
+            return width;
+        }
+
+        public double getHeight() {
+            return height;
+        }
+
+        public String getColorHex() {
+            return colorHex;
+        }
+
+        public double getDrownChance() {
+            return drownChance;
+        }
+    }
+
+    @FunctionalInterface
+    private interface ZombieCreator {
+        Zombie create(double x, double y, int lane, GameBoard board, ZombieSpec spec);
     }
 
     private static final Map<String, ZombieSpec> SPECS = new HashMap<>();
+    private static final Map<String, ZombieCreator> CREATORS = new HashMap<>();
 
     static {
         loadSpecs();
+        initDefaultSpecs();
+        registerCreators();
     }
 
     private final Random random;
@@ -72,6 +124,11 @@ public final class ZombieFactory {
 
     public ZombieFactory(Random random) {
         this.random = random != null ? random : new Random();
+    }
+
+    /** Instance API for spawn policies, carrying the injected Random. */
+    public Zombie create(String type, int lane, GameBoard board) {
+        return createZombie(type, lane, board, this.random);
     }
 
     /**
@@ -85,8 +142,8 @@ public final class ZombieFactory {
                     List<ZombieSpec> specList = new Gson().fromJson(reader, listType);
                     if (specList != null) {
                         for (ZombieSpec spec : specList) {
-                            if (spec.type != null) {
-                                SPECS.put(spec.type.toUpperCase(), spec);
+                            if (spec != null && spec.type != null) {
+                                SPECS.put(spec.type.toUpperCase(Locale.ROOT), spec);
                             }
                         }
                     }
@@ -95,8 +152,6 @@ public final class ZombieFactory {
         } catch (Exception ignored) {
             // Fallback to hardcoded defaults
         }
-
-        initDefaultSpecs();
     }
 
     private static void initDefaultSpecs() {
@@ -108,11 +163,21 @@ public final class ZombieFactory {
         SPECS.putIfAbsent("WATER", new ZombieSpec("WATER", 200, 0, 17.0, 22.0, 25, 50.0, 90.0, "#2E5E4E", 0.0));
     }
 
-    /**
-     * Instance method using the injected {@link Random} to spawn a configured Zombie.
-     */
-    public Zombie create(String type, int lane, GameBoard board) {
-        return createZombie(type, lane, board, this.random);
+    private static void registerCreators() {
+        register("NORMAL", (x, y, lane, board, spec) -> new NormalZombie(x, y, lane, board));
+        register("FLAG", (x, y, lane, board, spec) -> new FlagZombie(x, y, lane, board));
+        register("CONEHEAD", (x, y, lane, board, spec) ->
+                new ConeheadZombie(x, y, lane, board,
+                        spec.armorHp > 0 ? spec.armorHp : ConeheadZombie.DEFAULT_ARMOR_HP));
+        register("BUCKETHEAD", (x, y, lane, board, spec) ->
+                new BucketheadZombie(x, y, lane, board,
+                        spec.armorHp > 0 ? spec.armorHp : BucketheadZombie.DEFAULT_ARMOR_HP));
+        register("POLE_VAULTING", (x, y, lane, board, spec) -> new PoleVaultingZombie(x, y, lane, board));
+        register("WATER", (x, y, lane, board, spec) -> new WaterZombie(x, y, lane, board));
+    }
+
+    private static void register(String type, ZombieCreator creator) {
+        CREATORS.put(type, creator);
     }
 
     /**
@@ -136,46 +201,19 @@ public final class ZombieFactory {
             throw new IllegalArgumentException("Zombie type cannot be null");
         }
 
-        String normalizedType = type.trim().toUpperCase();
+        String normalizedType = type.trim().toUpperCase(Locale.ROOT);
         ZombieSpec spec = SPECS.get(normalizedType);
-        if (spec == null) {
+        ZombieCreator creator = CREATORS.get(normalizedType);
+        if (spec == null || creator == null) {
             throw new IllegalArgumentException("Unknown zombie type: " + type);
         }
 
         double height = spec.height > 0 ? spec.height : 90.0;
         double x = GameBoard.START_X + GameBoard.COLS * GameBoard.CELL_WIDTH;
-        double y = board != null ? board.getCellOriginY(lane) + (GameBoard.CELL_HEIGHT - height) : 100.0 + lane * 100.0;
+        double y = board != null ? board.getCellOriginY(lane) + (GameBoard.CELL_HEIGHT - height)
+                : 100.0 + lane * 100.0;
 
-        Zombie zombie;
-        switch (normalizedType) {
-            case "NORMAL":
-                zombie = new NormalZombie(x, y, lane, board);
-                break;
-            case "FLAG":
-                zombie = new FlagZombie(x, y, lane, board);
-                break;
-            case "CONEHEAD":
-                zombie = new ConeheadZombie(x, y, lane, board);
-                if (spec.armorHp > 0) {
-                    ((ConeheadZombie) zombie).setArmorHp(spec.armorHp);
-                }
-                break;
-            case "BUCKETHEAD":
-                zombie = new BucketheadZombie(x, y, lane, board);
-                if (spec.armorHp > 0) {
-                    ((BucketheadZombie) zombie).setArmorHp(spec.armorHp);
-                }
-                break;
-            case "POLE_VAULTING":
-                zombie = new PoleVaultingZombie(x, y, lane, board);
-                break;
-            case "WATER":
-                zombie = new WaterZombie(x, y, lane, board);
-                break;
-            default:
-                throw new IllegalArgumentException("Unknown zombie type: " + type);
-        }
-
+        Zombie zombie = creator.create(x, y, lane, board, spec);
         if (spec.speed > 0) {
             zombie.setSpeed(spec.speed);
         }
@@ -188,19 +226,20 @@ public final class ZombieFactory {
         if (spec.colorHex != null && !spec.colorHex.isEmpty()) {
             try {
                 zombie.setRenderColor(Color.web(spec.colorHex));
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+                // Keep the subclass default colour
+            }
         }
         zombie.setBoard(board);
         zombie.setLane(lane);
-        zombie.setType(normalizedType);
 
-        // Roll drownChance once at spawn to decide canSwim
-        if (zombie instanceof WaterZombie || "WATER".equals(normalizedType)) {
+        // Water zombies always swim and, like before, must not consume a roll from the
+        // shared Random (spawn policies depend on that sequence).
+        if (zombie.canSwim()) {
             zombie.setCanSwim(true);
         } else {
             Random rng = random != null ? random : new Random();
-            double roll = rng.nextDouble();
-            zombie.setCanSwim(roll >= spec.drownChance);
+            zombie.setCanSwim(rng.nextDouble() >= spec.drownChance);
         }
 
         return zombie;
@@ -210,6 +249,6 @@ public final class ZombieFactory {
         if (type == null) {
             return null;
         }
-        return SPECS.get(type.trim().toUpperCase());
+        return SPECS.get(type.trim().toUpperCase(Locale.ROOT));
     }
 }

@@ -1,71 +1,31 @@
 package com.pvz.model.plant.attack;
 
-import com.pvz.model.plant.Plant;
 import com.pvz.model.plant.PlantSpec;
 import com.pvz.model.plant.PlantType;
+import com.pvz.model.projectile.Projectile;
+import com.pvz.model.projectile.SnowPeaProjectile;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
-
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
 
 /**
  * Frost ranged attacker that fires chilling peas (50% slow effect).
  */
-public class SnowPea extends Plant {
+public class SnowPea extends ShootingPlant {
     public static final double SLOW_FACTOR = 0.5;
-
-    private double attackTimer = 0.0;
-    private int shotsFired = 0;
-
-    private BooleanSupplier zombieInLaneSupplier = () -> false;
-    private Consumer<SnowPea> onShoot;
 
     public SnowPea(int row, int col, double x, double y, double width, double height, PlantSpec spec) {
         super(PlantType.SNOW_PEA, row, col, x, y, width, height, spec);
-    }
-
-    public void setZombieInLaneSupplier(BooleanSupplier zombieInLaneSupplier) {
-        this.zombieInLaneSupplier = zombieInLaneSupplier != null ? zombieInLaneSupplier : () -> false;
-    }
-
-    public void setOnShoot(Consumer<SnowPea> onShoot) {
-        this.onShoot = onShoot;
-    }
-
-    public int getShotsFired() {
-        return shotsFired;
     }
 
     public double getSlowFactor() {
         return SLOW_FACTOR;
     }
 
-    public double getProjectileSpawnX() {
-        return x + width * 0.8;
-    }
-
-    public double getProjectileSpawnY() {
-        return y + height * 0.35;
-    }
-
     @Override
-    public void update(double deltaTime) {
-        if (!isAlive() || deltaTime <= 0 || attackSpeed <= 0) {
-            return;
-        }
-        if (!zombieInLaneSupplier.getAsBoolean()) {
-            attackTimer = Math.min(attackTimer + deltaTime, attackSpeed);
-            return;
-        }
-        attackTimer += deltaTime;
-        while (attackTimer >= attackSpeed) {
-            attackTimer -= attackSpeed;
-            shotsFired++;
-            if (onShoot != null) {
-                onShoot.accept(this);
-            }
-        }
+    protected Projectile createProjectile() {
+        return new SnowPeaProjectile(getProjectileSpawnX(), getProjectileSpawnY(), getRow(),
+                SnowPeaProjectile.DEFAULT_SPEED, getDamage(), getSlowFactor(),
+                SnowPeaProjectile.DEFAULT_SLOW_DURATION);
     }
 
     @Override

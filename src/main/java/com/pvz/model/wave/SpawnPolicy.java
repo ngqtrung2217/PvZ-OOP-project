@@ -43,4 +43,9 @@ public interface SpawnPolicy {
     double getProgressRatio(List<Zombie> activeZombies);
 
     double getWaveElapsedTime();
+
+    /** The scripted waves of a campaign, or an empty list for a random policy. */
+    default List<Wave> getWaves() {
+        return List.of();
+    }
 }

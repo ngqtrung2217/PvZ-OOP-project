@@ -159,18 +159,7 @@ public class WaveManager {
         return spawnPolicy.getWaveElapsedTime();
     }
 
-    public GameBoard getBoard() {
-        return board;
-    }
-
-    public SpawnPolicy getSpawnPolicy() {
-        return spawnPolicy;
-    }
-
     public List<Wave> getWaves() {
-        if (spawnPolicy instanceof ScriptedSpawnPolicy scripted) {
-            return scripted.getWaves();
-        }
-        return Collections.emptyList();
+        return spawnPolicy.getWaves();
     }
 }
