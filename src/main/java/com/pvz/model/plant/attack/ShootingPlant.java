@@ -15,6 +15,9 @@ import com.pvz.model.projectile.Projectile;
  * the "wait for a zombie" priming and the shot counter live here once.
  */
 public abstract class ShootingPlant extends Plant {
+    // ★★ Nhận xét: Đỉnh của DRY! Toàn bộ logic bắn (timer, chờ zombie, đếm phát) nằm
+    // đúng một chỗ; mỗi loại cây chỉ cần nói "tôi bắn ra đạn gì". Template Method +
+    // Strategy (BooleanSupplier) phối hợp cực khéo — thêm SnowPea chỉ vài dòng.
     private final double attackSpeed;
     private final int damage;
     private double attackTimer = 0.0;

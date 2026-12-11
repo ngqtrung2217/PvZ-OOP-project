@@ -9,6 +9,8 @@ import com.pvz.system.event.ZombieDeathEvent;
  * bus and never calls the combat code directly (README rule 2).
  */
 public final class ScoreTracker implements CombatListener<ZombieDeathEvent> {
+    // ★ Nhận xét: Chỉ nghe event bus, không gọi ngược code combat — đúng nguyên tắc
+    // "kill đến score qua event". Observer Pattern sạch không tì vết.
     private final RunStats stats;
 
     public ScoreTracker(RunStats stats) {

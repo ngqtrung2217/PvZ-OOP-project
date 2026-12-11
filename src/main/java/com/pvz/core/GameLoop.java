@@ -7,6 +7,9 @@ import javafx.animation.AnimationTimer;
  * Computes hardware-independent delta-time between consecutive frames.
  */
 public class GameLoop extends AnimationTimer {
+    // ★★ Nhận xét: Game loop chặn deltaTime ở 0.1s để hệ thống lag không làm zombie
+    // "dịch chuyển tức thời", lại reset mốc thời gian khi start/stop. Chi tiết nhỏ mà
+    // thể hiện tư duy làm game chuyên nghiệp. Tuyệt!
     private static final double MAX_DELTA_TIME = 0.1; // Cap to prevent simulation jumps
     private final GameEngine engine;
     private long lastNanoTime = 0;

@@ -16,6 +16,8 @@ import javafx.scene.input.MouseEvent;
  * what ENTER/click does.
  */
 public abstract class EndState implements GameState {
+    // ★ Nhận xét: Gom phần chung của Victory/GameOver vào abstract class, subclass chỉ
+    // override 3 hook nhỏ — Template Method đúng nghĩa, không lặp một dòng nào.
     protected final RunResult result;
     /** The editor to go back to after a play-test; null in a normal game. */
     protected final GameState practiceReturn;

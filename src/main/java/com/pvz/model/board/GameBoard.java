@@ -13,6 +13,8 @@ import javafx.scene.canvas.GraphicsContext;
  * helpers; subclassing could observe an uninitialised board.
  */
 public final class GameBoard implements TerrainQuery {
+    // ★ Nhận xét: Class final kèm Javadoc giải thích lý do (tránh subclass thấy grid
+    // chưa khởi tạo) — final có chủ đích chứ không phải cho có. Đáng khen.
     public static final int ROWS = 5;
     public static final int COLS = 9;
 

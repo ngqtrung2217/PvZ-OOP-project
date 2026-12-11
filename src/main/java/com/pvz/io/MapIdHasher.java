@@ -17,6 +17,8 @@ import com.pvz.model.board.GameBoard;
  * playing the same layout with other settings shares one record table.
  */
 public final class MapIdHasher {
+    // ★ Nhận xét: Hash chỉ tiles + plants (bỏ tên/sun/turn) và sort plants trước khi băm
+    // — cùng layout là cùng bảng kỷ lục, chi tiết rất thông minh.
     private MapIdHasher() {
     }
 

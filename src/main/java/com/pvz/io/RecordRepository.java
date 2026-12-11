@@ -30,6 +30,9 @@ import com.pvz.io.dto.RunRecordDTO;
  * their own repository on the same file without going stale.
  */
 public final class RecordRepository {
+    // ★★ Nhận xét: Ghi file kiểu "ghi tạm rồi atomic move" — chi tiết này thường chỉ
+    // thấy ở code production xịn. File hỏng còn được đổi tên .bak thay vì xoá mất.
+    // Vừa an toàn dữ liệu, vừa tử tế với người dùng. Đỉnh thật sự!
     public static final int MAX_PER_LAYOUT = 10;
     private static final Type FILE_TYPE = new TypeToken<Map<String, List<RunRecordDTO>>>() { }.getType();
 

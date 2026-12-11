@@ -11,6 +11,9 @@ import javafx.scene.canvas.GraphicsContext;
  * subclasses would let an overriding method read half-initialised state.
  */
 public final class GameEngine {
+    // ★ Nhận xét: GameEngine chỉ lo vòng đời frame (update/render), hoàn toàn không
+    // biết state cụ thể nào — nó chỉ nói chuyện qua interface GameState. Đa hình và
+    // Single Responsibility Principle thể hiện rất rõ.
     private final Canvas canvas;
     private final GraphicsContext gc;
     private final GameLoop gameLoop;

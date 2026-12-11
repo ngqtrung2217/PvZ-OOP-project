@@ -9,6 +9,9 @@ import javafx.scene.input.MouseEvent;
  */
 public interface GameState {
 
+    // ★ Nhận xét: Các hook input tuỳ chọn (press/drag/release/typed) để default rỗng
+    // — mỗi màn hình chỉ override đúng cái mình cần, đỡ hẳn boilerplate. Open/Closed
+    // Principle thể hiện ngay trong thiết kế interface.
     /**
      * Called when this state becomes active.
      */

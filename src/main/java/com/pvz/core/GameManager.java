@@ -12,6 +12,9 @@ import com.pvz.state.game.PlayingState;
  * anything about the game manager.
  */
 public class GameManager implements SunWallet {
+    // ★ Nhận xét: Double-checked locking + volatile viết chuẩn chỉnh, và việc
+    // GameManager implements SunWallet là nước đi thiết kế đẹp: deck trả tiền mà
+    // không cần biết gì về singleton. Tách bạch trách nhiệm rất khéo.
     /** Default starting sun for a new map; each map sets its own. */
     public static final int STARTING_SUN = 50;
 

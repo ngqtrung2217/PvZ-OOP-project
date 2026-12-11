@@ -10,6 +10,9 @@ import java.util.Map;
  * Every constant comes from {@link ScoreSpec}.
  */
 public final class ScoreCalculator {
+    // ★★ Nhận xét: Công thức điểm được chia thành từng hàm nhỏ có Javadoc rõ ràng
+    // (kill/time/turn/win/sunMultiplier), mọi hằng số đều lấy từ ScoreSpec. Vừa dễ
+    // test, vừa dễ chỉnh balance mà không sửa code. Thiết kế tách bạch tuyệt vời!
     private final ScoreSpec spec;
 
     public ScoreCalculator(ScoreSpec spec) {

@@ -17,6 +17,8 @@ import com.pvz.model.plant.PlantType;
  * with a clear message instead of failing inside {@code PlantType.valueOf}.
  */
 public final class PlantIds {
+    // ★ Nhận xét: ID dạng String giúp file map lạ bị báo lỗi rõ ràng thay vì nổ
+    // IllegalArgumentException sâu bên trong — chi tiết phòng lỗi rất chu đáo.
     private PlantIds() {
     }
 

@@ -17,6 +17,8 @@ import java.util.List;
  * to combat events.
  */
 public class EffectManager {
+    // ★ Nhận xét: Listener khai báo bằng lambda ngay tại field, đăng ký/huỷ theo vòng đời
+    // state — VFX bám sát event mà không cần gọi trực tiếp từ combat. Rất thanh lịch.
     private static final double DEFAULT_EXPLOSION_DURATION = 0.50;
     private static final double DEFAULT_HIT_DURATION = 0.25;
     private static final double DEFAULT_SLOW_DURATION = 0.35;

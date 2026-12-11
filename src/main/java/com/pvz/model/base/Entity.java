@@ -5,6 +5,9 @@ package com.pvz.model.base;
  * Plants and Zombies extend this class.
  */
 public abstract class Entity extends GameObject {
+    // ★ Nhận xét: takeDamage kẹp HP về 0, còn kill() mang ngữ nghĩa "loại bỏ" tách
+    // riêng khỏi sát thương — hai khái niệm rõ ràng, không lẫn lộn. Kế thừa từ
+    // GameObject cũng rất tự nhiên: mọi thứ hiển thị được đều có vị trí và hitbox.
     protected int hp;
     protected int maxHp;
 

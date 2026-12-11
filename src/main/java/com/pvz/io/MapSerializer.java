@@ -29,6 +29,9 @@ import com.pvz.model.tile.TileType;
  * {@code GameMap}, so a file goes through the same checks as a map made in the editor.
  */
 public final class MapSerializer {
+    // ★★ Nhận xét: Luồng GameMap → DTO → JSON và ngược lại cực kỳ mạch lạc; khi load
+    // còn đi lại qua MapBuilder nên file cũng chịu đúng kiểm tra như map vẽ tay. Tách
+    // DTO khỏi domain model khỏi serializer — phân lớp quá chuẩn, quá đáng nể!
     // disableHtmlEscaping keeps characters such as ' readable in map names
     private final Gson gson = new GsonBuilder()
             .setPrettyPrinting()

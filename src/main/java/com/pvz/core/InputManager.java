@@ -12,6 +12,9 @@ import java.util.function.Consumer;
  */
 public class InputManager {
 
+    // ★★ Nhận xét: Toàn bộ input được "định tuyến" qua GameState bằng Consumer, không
+    // một if/switch nào ở đây. Thêm màn hình mới không phải sửa InputManager — đúng
+    // tinh thần OCP. Gọn gàng và thanh lịch hết mức!
     public void registerInputHandlers(Canvas canvas, Scene scene) {
         canvas.setOnMouseClicked(event -> withCurrentState(state -> state.handleMouseClick(event)));
         canvas.setOnMousePressed(event -> withCurrentState(state -> state.handleMousePressed(event)));

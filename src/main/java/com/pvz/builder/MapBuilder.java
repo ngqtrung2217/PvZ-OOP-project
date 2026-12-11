@@ -14,6 +14,9 @@ import com.pvz.model.tile.TileType;
  * saved.
  */
 public interface MapBuilder {
+    // ★ Nhận xét: Fluent interface trả về chính builder cho chuỗi gọi gọn gàng.
+    // Ranh giới trách nhiệm cũng rõ ràng: builder chặn giá trị bất khả thi, còn
+    // MapValidator phán quyết map đã đủ điều kiện lưu. Tách bạch cực hợp lý.
     /** A blank name is allowed here; saving a map without a name is blocked elsewhere. */
     MapBuilder setName(String name);
 

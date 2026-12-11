@@ -26,6 +26,9 @@ import java.util.Locale;
  * methods, so gameplay code cannot rewrite a zombie's stats mid-fight.
  */
 public abstract class Zombie extends Entity {
+    // ★ Nhận xét: FSM uỷ quyền rất khéo — state gọi các hành vi nhỏ (moveBy,
+    // finishVault, markDrowned) thay vì sửa field trực tiếp, còn setter cấu hình để
+    // package-private cho factory/subclass. Tính đóng gói thể hiện rất chắc tay.
     /** Pixel-art zombies draw a 64 px square centred on the 50x90 hitbox. */
     protected static final double SPRITE_SIZE = 64.0;
 

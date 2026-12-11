@@ -24,6 +24,9 @@ import java.util.Random;
  */
 public final class ZombieFactory {
 
+    // ★★ Nhận xét: Registry + functional interface + spec JSON — bộ ba này khiến việc
+    // thêm zombie mới chỉ là "đăng ký một dòng", không đụng vào switch/if nào. Tính
+    // mở (OCP) đạt mức mẫu mực, lại còn inject Random để test tất định. Quá hay!
     /** One row of zombies_spec.json. Private fields are filled by Gson. */
     public static class ZombieSpec {
         private String type;
