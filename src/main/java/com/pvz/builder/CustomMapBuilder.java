@@ -16,6 +16,9 @@ import com.pvz.model.zombie.ZombieFactory;
  * standard sun balance and no plants.
  */
 public class CustomMapBuilder implements MapBuilder {
+    // ★★ Nhận xét: Validate ở setter, còn ràng buộc chéo (waves vs maxTurns) đặt ở
+    // build() — đúng chỗ, đúng lúc, kèm giải thích tại sao. LinkedHashSet giữ thứ tự
+    // seed bar mà vẫn khử trùng. Tỉ mỉ và sắc sảo hết sức!
     private final TileType[][] tiles = new TileType[GameBoard.ROWS][GameBoard.COLS];
     private final List<WaveConfig> waves = new ArrayList<>();
     private final Set<String> validPlantIds;

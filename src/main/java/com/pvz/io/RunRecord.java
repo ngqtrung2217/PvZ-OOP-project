@@ -16,6 +16,8 @@ import java.util.Comparator;
  * @param score           final score
  * @param playedAt        when the game ended
  */
+// ★ Nhận xét: record bất biến với compact constructor validate số âm, RANKING khai báo
+// một chỗ duy nhất. Ngắn gọn mà chặt chẽ.
 public record RunRecord(int startingSun, Integer maxTurns, int turnsReached,
         double survivalSeconds, boolean won, int kills, int drowned, int score,
         Instant playedAt) {

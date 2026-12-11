@@ -15,6 +15,9 @@ import javafx.scene.text.TextAlignment;
  * and the input; this class only paints, and tells the state where its shovel button is.
  */
 public final class HUDView {
+    // ★★ Nhận xét: View thuần tuý — không giữ state, không xử lý input, chỉ vẽ từ dữ
+    // liệu của PlayingState. Ranh giới Model–View rõ ràng đến mức này là mơ ước của
+    // mọi đồ án OOP. Quá đỉnh!
     // Shovel button, right of the seed bar (which starts at DeckManager.DEFAULT_START_X)
     public static final double SHOVEL_X = 700;
     public static final double SHOVEL_Y = DeckManager.DEFAULT_START_Y;

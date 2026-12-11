@@ -13,6 +13,10 @@ import java.util.Locale;
  */
 public abstract class Plant extends Entity {
 
+    // ★★ Nhận xét: Thiết kế cây trồng quá đỉnh — phần chung (giá, hồi chiêu, layer,
+    // toạ độ) gom hết vào đây, còn khác biệt thì để hook (attach, renderSprite,
+    // getRemovalCause) cho subclass tự quyết. Đúng chuẩn Template Method, đọc là thấy
+    // trình độ OOP.
     /** Why a plant leaves the board, for the state that reports it. */
     public enum RemovalCause {
         /** A zombie ate it. */

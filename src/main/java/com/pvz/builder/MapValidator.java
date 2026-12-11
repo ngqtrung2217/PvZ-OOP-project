@@ -16,6 +16,9 @@ import com.pvz.model.tile.TileType;
  * are complete enough to play but may not be ready to save.
  */
 public final class MapValidator {
+    // ★ Nhận xét: Gom mọi lỗi vào một danh sách thay vì fail-fast — người chơi thấy
+    // toàn bộ vấn đề cùng lúc. Danh sách cây tấn công được inject từ ngoài nên thêm
+    // cây mới không phải sửa validator. Thiết kế rất "mở" đúng tinh thần OOP.
     static final String LILY_PAD = PlantType.LILY_PAD.name();
     static final String SUNFLOWER = PlantType.SUNFLOWER.name();
 

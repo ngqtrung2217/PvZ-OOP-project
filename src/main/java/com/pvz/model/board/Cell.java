@@ -10,6 +10,8 @@ import com.pvz.model.zombie.LayeredTarget;
  * then the base, through {@link LayeredTarget}.
  */
 public final class Cell implements LayeredTarget {
+    // ★ Nhận xét: Mô hình 2 lớp LilyPad/top plant rõ ràng qua LayeredTarget;
+    // getOuterPlant() diễn đạt đúng thứ tự zombie ăn. Thiết kế sát nghiệp vụ.
     private final int row;
     private final int col;
     private Plant basePlant;

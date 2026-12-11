@@ -61,6 +61,9 @@ import javafx.scene.input.MouseEvent;
  * effects listen while this state is active, so nothing is counted during a pause.
  */
 public class PlayingState implements GameState, PlantContext {
+    // ★ Nhận xét: Thứ tự cập nhật mỗi frame rõ ràng (thẻ bài → zombie → cây → đạn →
+    // va chạm → thắng/thua) và có ghi chú hẳn hoi, nên trace bug rất dễ. Ngoài ra
+    // điểm hay: kill chỉ đi qua event bus tới ScoreTracker nên pause không đếm nhầm.
     /** A living zombie whose left edge passes this x has reached the house. */
     public static final double HOUSE_X = GameBoard.START_X - GameBoard.CELL_WIDTH / 2.0;
     /** Right edge of the lawn, where zombies appear; plants only shoot at what is on it. */

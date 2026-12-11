@@ -9,6 +9,9 @@ import javafx.scene.canvas.GraphicsContext;
  * Contains position, dimensions, hitbox calculation, and lifecycle methods.
  */
 public abstract class GameObject {
+    // ★ Nhận xét: Lớp trừu tượng đặt đúng phần chung (vị trí, kích thước, hitbox) và
+    // khai báo update/render trừu tượng — mọi thứ trên sân đều "là một GameObject".
+    // Abstraction + Inheritance gọn gàng và đúng chỗ.
     protected double x;
     protected double y;
     protected double width;

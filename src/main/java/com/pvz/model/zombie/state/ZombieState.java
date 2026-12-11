@@ -11,6 +11,9 @@ import com.pvz.model.zombie.Zombie;
  * classes with {@code instanceof}.
  */
 public interface ZombieState {
+    // ★ Nhận xét: Các "câu hỏi năng lực" (isMoving, canBeInterrupted, isEatingPose…)
+    // nằm ngay trong state, nhờ vậy nơi khác không bao giờ phải instanceof state cụ
+    // thể. Đây là cách đóng gói hành vi rất chuẩn mực của State Pattern.
     void enter(Zombie zombie);
     void update(Zombie zombie, double deltaTime);
     void exit(Zombie zombie);

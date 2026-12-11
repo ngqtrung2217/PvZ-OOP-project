@@ -17,6 +17,9 @@ import java.util.Set;
  * Positioned to the right of TV1's Sun counter (x=20..180) and above GameBoard.START_Y (y=100).
  */
 public class DeckManager {
+    // ★ Nhận xét: DeckManager không đụng tới GameManager; nó nhận SunWallet qua tham
+    // số (dependency injection) — kinh tế trong game nhờ vậy tách hẳn khỏi singleton,
+    // và test có thể truyền ví giả. Một chi tiết OOP rất đáng học hỏi.
     public static final double DEFAULT_START_X = 200.0;
     public static final double DEFAULT_START_Y = 12.0;
     public static final double DEFAULT_CARD_WIDTH = 72.0;

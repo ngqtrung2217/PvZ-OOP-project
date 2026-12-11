@@ -27,6 +27,9 @@ public class LawnMower extends GameObject {
     public static final double DEFAULT_MAX_X = 1024.0;
     public static final String SPRITE_PATH = "/assets/sprites/ui/lawn_mower.png";
 
+    // ★★ Nhận xét: Máy cắt cỏ mà cũng có State Machine riêng (READY → ACTIVE → USED)
+    // với các hàm isReady/isActive/isUsed đọc lên là hiểu ngay. Enum + chuyển trạng
+    // thái kín đáo, không cho set bừa từ bên ngoài — đóng gói xuất sắc!
     private final int lane;
     private final Lane laneRef;
     private final double speed;

@@ -22,6 +22,9 @@ import javafx.scene.canvas.GraphicsContext;
  * </ul>
  */
 public final class PlantGrid {
+    // ★★ Nhận xét: Quy tắc đặt cây 3 loại đất được gói gọn trong canPlace(), render
+    // còn biết vẽ LilyPad trước để cây trên nó nổi lên trên. Logic nghiệp vụ nằm đúng
+    // tầng model, view chỉ việc gọi — phân tầng đỉnh cao!
     private final GameBoard board;
     private final Cell[][] cells = new Cell[GameBoard.ROWS][GameBoard.COLS];
     private final List<Plant> plants = new ArrayList<>();

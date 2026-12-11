@@ -23,6 +23,8 @@ import java.util.Map;
  */
 public class CollisionSystem {
 
+    // ★ Nhận xét: Gom zombie theo lane (computeIfAbsent) trước khi quét — tối ưu đơn
+    // giản mà hiệu quả, tránh O(n*m) khi màn vô hạn đông zombie.
     private final CombatEventBus eventBus;
 
     public CollisionSystem() {

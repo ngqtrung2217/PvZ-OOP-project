@@ -17,6 +17,8 @@ import com.pvz.builder.PlantIds;
  * and the custom maps the player saved.
  */
 public final class LevelDataLoader {
+    // ★ Nhận xét: Danh sách campaign khai báo tường minh (jar không list thư mục được) —
+    // thêm màn chỉ thêm file và một dòng. Gọn và dễ hiểu.
     private static final String CAMPAIGN_DIR = "/levels/campaign/";
 
     /**

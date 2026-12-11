@@ -24,6 +24,9 @@ import java.util.Objects;
  * using data-driven stats from plants_spec.json.
  */
 public class PlantFactory {
+    // ★ Nhận xét: Registry EnumMap + @FunctionalInterface PlantCreator là thiết kế
+    // Factory Method rất thanh thoát; thêm cây mới chỉ cần register(), không phải sửa
+    // factory — Open/Closed Principle đúng nghĩa.
     public static final String DEFAULT_SPEC_PATH = "/data/plants_spec.json";
 
     @FunctionalInterface

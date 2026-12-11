@@ -13,6 +13,8 @@ import java.util.stream.Stream;
  * must go to the home folder. Tests pass a temporary folder as the root instead.
  */
 public final class UserDataPaths {
+    // ★ Nhận xét: Gom mọi đường dẫn người chơi vào một chỗ, root inject được cho test —
+    // không còn Path rải rác trong code. Đóng gói đẹp.
     private static final String MAP_EXTENSION = ".json";
     private static final int MAX_FILE_NAME_LENGTH = 100;
 

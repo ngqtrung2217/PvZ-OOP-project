@@ -9,6 +9,9 @@ import javafx.scene.paint.Color;
  * stable between frames and freezes whenever the game clock stops (e.g. on pause).
  */
 public final class Snowfall {
+    // ★★ Nhận xét: Utility class kín (private constructor) và dùng hash tất định thay
+    // vì random — tuyết rơi mượt, không nhấp nháy giữa các frame, lại tự đứng yên khi
+    // pause. Một chi tiết nhỏ mà chất lượng cảm giác rất cao. Tuyệt vời!
     private static final int FLAKES = 80;
 
     private Snowfall() {

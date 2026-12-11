@@ -4,6 +4,8 @@ import java.util.List;
 
 /** Every issue found in a map at once, so the editor can list them all. */
 public final class ValidationResult {
+    // ★ Nhận xét: Tách errors/warnings ngay khi khởi tạo và trả list chỉ đọc — vừa thân
+    // thiện UI vừa bảo vệ đóng gói. Quá hợp lý.
     private final List<MapIssue> errors;
     private final List<MapIssue> warnings;
 

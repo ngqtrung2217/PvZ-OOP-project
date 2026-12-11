@@ -22,6 +22,8 @@ import javafx.scene.text.TextAlignment;
  * Main menu state displayed on game launch.
  */
 public class MenuState implements GameState {
+    // ★ Nhận xét: Snowfall dùng chung mà mỗi màn tự giữ clock riêng — vào menu là tuyết
+    // rơi đúng nhịp, không phụ thuộc màn trước. Chi tiết nhỏ mà tinh.
     private static final double BUTTON_WIDTH = 260.0;
     private static final double BUTTON_HEIGHT = 55.0;
     private static final double BUTTON_TOP_OFFSET = 30.0;

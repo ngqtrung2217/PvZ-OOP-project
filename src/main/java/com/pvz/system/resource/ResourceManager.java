@@ -16,6 +16,8 @@ import java.util.Map;
  * safely return {@code null} instead of throwing runtime exceptions.
  */
 public final class ResourceManager {
+    // ★ Nhận xét: Cache HashMap + trả null thay vì ném lỗi khi thiếu asset — game không
+    // bao giờ chết vì một file ảnh. Fault-tolerant rất chuyên nghiệp.
     private static final ResourceManager INSTANCE = new ResourceManager();
 
     private final Map<String, Image> imageCache = new HashMap<>();

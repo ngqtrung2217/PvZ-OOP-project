@@ -10,6 +10,9 @@ import java.util.Map;
  * Decouples combat logic from audio, visual effects, and entity reactions.
  */
 public final class CombatEventBus {
+    // ★ Nhận xét: Observer Pattern gọn và generic an toàn. Điểm cộng lớn: publish()
+    // duyệt trên bản sao defensive, nên listener có thể subscribe/unsubscribe ngay
+    // trong lúc được notify mà không nổ ConcurrentModificationException. Rất kỹ!
     private static final CombatEventBus INSTANCE = new CombatEventBus();
 
     private final Map<Class<? extends GameEvent>, List<CombatListener<?>>> listeners = new HashMap<>();

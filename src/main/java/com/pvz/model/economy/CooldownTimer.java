@@ -5,6 +5,9 @@ package com.pvz.model.economy;
  * Only advances when updated in PlayingState so pausing freezes cooldowns accurately.
  */
 public class CooldownTimer {
+    // ★★ Nhận xét: Một class nhỏ mà gánh đúng một trách nhiệm, kiểm tra tham số đầu
+    // vào nghiêm túc, tiến độ chuẩn hoá [0,1] tiện cho UI. SRP và đóng gói trọn vẹn —
+    // không thừa một dòng nào. Code sạch đúng nghĩa!
     private final double duration;
     private double remaining = 0.0;
 

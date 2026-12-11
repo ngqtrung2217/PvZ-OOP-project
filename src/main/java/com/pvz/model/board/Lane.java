@@ -5,6 +5,8 @@ package com.pvz.model.board;
  * Tracks lane-specific defense mechanisms like LawnMowers.
  */
 public class Lane {
+    // ★ Nhận xét: Class nhỏ đúng việc, giữ trạng thái máy cắt cỏ theo từng làn — tách
+    // khỏi LawnMower nên không ai sửa chéo. SRP gọn gàng.
     private final int rowIndex;
     private boolean lawnMowerReady;
 

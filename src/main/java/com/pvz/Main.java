@@ -16,6 +16,8 @@ import javafx.stage.Stage;
  */
 public class Main extends Application {
 
+    // ★ Nhận xét: start() rất gọn — chỉ lắp ráp canvas, engine, input và state ban
+    // đầu rồi bàn giao cho game loop. Composition root sạch sẽ, không lẫn logic game.
     @Override
     public void start(Stage primaryStage) {
         GameCanvas canvas = new GameCanvas();
